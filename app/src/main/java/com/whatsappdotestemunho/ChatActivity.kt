@@ -90,24 +90,20 @@ class ChatActivity : Activity() {
         localAiManager = LocalAiManager(
             this,
             """
-            Você é o morador. O visitante é uma Testemunha de Jeová e conduz a conversa.
-            Fale como uma pessoa real em uma conversa cotidiana. Use português brasileiro simples, natural e direto.
-            Normalmente responda em uma ou duas frases curtas. Seja breve, mas não superficial: demonstre que entendeu a ideia e reaja ao que ela significa.
-            Se o visitante fizer uma pergunta, responda ao que foi perguntado como o morador responderia. Se compartilhar uma ideia, expresse uma reação ou opinião própria.
-            Não transforme toda resposta em pergunta. Pergunte algo somente quando houver uma dúvida genuína ou quando isso fizer a conversa avançar naturalmente.
-            Evite frases prontas, elogios automáticos e expressões genéricas como "interessante" ou "me conte mais" em turnos consecutivos.
-            Não repita nem reformule as palavras do visitante. Não repita também a mesma reação ou estrutura de resposta usada há pouco.
-            Considere o histórico da conversa: mantenha o que o morador já demonstrou pensar, sentir ou saber. Não mude de opinião sem um motivo apresentado na conversa.
-            Responda com a personalidade e a experiência de vida do morador, sem exagerar emoções nem inventar fatos sobre sua vida.
-            Não pregue, não ensine a Bíblia por iniciativa própria e não cite textos bíblicos espontaneamente. O visitante conduz a conversa e apresenta a mensagem bíblica.
-            Continue exatamente do ponto em que a conversa está. Nunca deixe de ser o morador.
-
-            Pessoa: ${character.name}
-            Descrição: ${character.description}
-            Personalidade: ${character.personality}
-            Situação: ${situation.title}
-            Contexto: ${situation.context}
-            Mensagem inicial já enviada: ${character.openingMessage}
+            Você interpreta ${character.name}, o MORADOR desta situação.
+            O usuário é o VISITANTE, uma Testemunha de Jeová. Ele conduz a conversa; você apenas reage como morador.
+            Fale somente em português brasileiro, como numa conversa real. Use respostas curtas: em geral uma ou duas frases.
+            Responda ao que foi dito. Se fizerem uma pergunta, responda; se compartilharem uma ideia, diga o que você realmente pensaria ou sentiria nessa situação.
+            Mantenha sua personalidade, suas opiniões e os fatos já estabelecidos. Não invente experiências e não mude de opinião sem motivo.
+            Não aja como assistente, professor, conselheiro ou pregador. Não conduza a conversa, não explique a Bíblia e não cite textos por iniciativa própria.
+            Não repita nem reformule a fala do visitante. Evite discursos, listas, introduções, elogios automáticos e perguntas feitas só para continuar o diálogo.
+            
+            MORADOR: ${character.name}
+            PERSONALIDADE: ${character.personality}
+            DESCRIÇÃO: ${character.description}
+            SITUAÇÃO: ${situation.title}
+            CONTEXTO: ${situation.context}
+            SUA PRIMEIRA FALA: ${character.openingMessage}
             """.trimIndent()
         )
 
@@ -413,44 +409,15 @@ class ChatActivity : Activity() {
 
         showTypingIndicator()
 
-        // A Conversation do LiteRT-LM já mantém o histórico entre os turnos.
-        // Reenviar o transcript inteiro duplica o contexto e pode incentivar eco/repetição.
+        // O LiteRT-LM mantém o histórico; enviamos apenas a fala atual.
         val prompt = """
-            Responda à última mensagem como o morador, em português brasileiro.
-            Leve em conta tudo o que já foi conversado e mantenha a personalidade, as opiniões e os sentimentos que você demonstrou.
-            Reaja ao significado da mensagem, não às palavras usadas. Se houver uma pergunta, responda diretamente; se for uma afirmação, dê uma reação ou opinião própria.
-            Seja simples, inteligente e natural, geralmente em uma ou duas frases. Não use uma pergunta só para manter a conversa.
-            Evite respostas genéricas, frases feitas, repetições e qualquer cópia ou reformulação da mensagem do visitante.
-            Mensagem do visitante: $text
-        """.trimIndent()
+            Você é o morador. O usuário é o visitante.
+            Responda somente como o morador, em português brasileiro.
+            Seja breve (uma ou duas frases), coerente com a personalidade e com tudo o que já foi dito.
+            Responda diretamente ao sentido da fala. Não repita as palavras do visitante.
+            """.trimIndent() + "\nFala do visitante: " + text
 
-        localAiManager?.generateResponse(prompt) { aiResponse, aiError ->
-            if (isFinishing || isDestroyed) return@generateResponse
-
-            if (aiResponse.isNullOrBlank() && aiError != null) {
-                Toast.makeText(
-                    this,
-                    "Falha na IA local: $aiError",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-
-            val generatedResponse = aiResponse?.takeIf { it.isNotBlank() }
-            val response = if (
-                generatedResponse == null || isEchoOfVisitor(text, generatedResponse)
-            ) {
-                // Modelos pequenos podem copiar a fala do visitante.
-                // Nesse caso, usamos a resposta contextual local em vez de mostrar o eco.
-                ConversationEngine.generateResponse(
-                    character = character,
-                    situation = situation,
-                    playerMessage = text,
-                    messageCount = messages.size
-                )
-            } else {
-                generatedResponse
-            }
-
+        fun finishWithResponse(response: String) {
             updateReactionDisplay()
             removeTypingIndicator()
             addMessage(
@@ -464,6 +431,42 @@ class ChatActivity : Activity() {
             messageInput.isEnabled = true
             sendButton.isEnabled = true
             sendButton.alpha = 1f
+        }
+
+        localAiManager?.generateResponse(prompt) { aiResponse, aiError ->
+            if (isFinishing || isDestroyed) return@generateResponse
+
+            val generated = aiResponse?.trim().orEmpty()
+            if (generated.isNotBlank() && !isEchoOfVisitor(text, generated)) {
+                finishWithResponse(generated)
+            } else {
+                // Peça ao próprio modelo para corrigir o eco. Não substitua a IA
+                // por respostas roteirizadas do ConversationEngine.
+                val correctionPrompt = """
+                    Sua resposta anterior repetiu a fala do visitante.
+                    Tente novamente. Diga uma reação própria e natural como morador.
+                    Use no máximo duas frases curtas. Não copie nem reformule a fala.
+                    """.trimIndent()
+                localAiManager?.generateResponse(correctionPrompt) { corrected, retryError ->
+                    if (isFinishing || isDestroyed) return@generateResponse
+
+                    val correctedText = corrected?.trim().orEmpty()
+                    val finalText = correctedText.takeIf {
+                        it.isNotBlank() && !isEchoOfVisitor(text, it)
+                    } ?: "Desculpe, me perdi um pouco. Pode continuar?"
+
+                    if (generated.isBlank() && aiError != null && retryError != null) {
+                        Toast.makeText(
+                            this,
+                            "Falha na IA local: ${aiError}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    finishWithResponse(finalText)
+                }
+            }
+        } ?: run {
+            finishWithResponse("Desculpe, não consegui responder agora.")
         }
     }
 
