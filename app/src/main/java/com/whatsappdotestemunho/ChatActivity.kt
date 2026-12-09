@@ -210,7 +210,7 @@ class ChatActivity : Activity() {
             val sendByEnter =
                 event?.keyCode == KeyEvent.KEYCODE_ENTER &&
                 event.action == KeyEvent.ACTION_DOWN &&
-                event.isShiftPressed.not()
+                !event.isShiftPressed
 
             if (actionId == EditorInfo.IME_ACTION_SEND || sendByEnter) {
                 sendMessage()
@@ -287,24 +287,24 @@ class ChatActivity : Activity() {
             )
         }
 
-        val text = TextView(this).apply {
-            this.text = message.text
+        val messageText = TextView(this).apply {
+            text = message.text
             textSize = 16f
             setTextColor(Color.rgb(35, 35, 35))
             setLineSpacing(2f, 1f)
         }
 
-        bubble.addView(text)
+        bubble.addView(messageText)
 
-        val time = TextView(this).apply {
-            text = message.time + if (isPlayer) "  ✓✓" else ""
+        val timeView = TextView(this).apply {
+            this.text = message.time + if (isPlayer) "  ✓✓" else ""
             textSize = 10f
             setTextColor(Color.rgb(110, 120, 115))
             gravity = Gravity.END
             setPadding(0, 5, 0, 0)
         }
 
-        bubble.addView(time)
+        bubble.addView(timeView)
 
         val wrapper = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -319,11 +319,7 @@ class ChatActivity : Activity() {
             )
         )
 
-        val params = LinearLayout.LayoutParams(
-            -1,
-            -2
-        )
-
+        val params = LinearLayout.LayoutParams(-1, -2)
         params.bottomMargin = 12
 
         messagesContainer.addView(wrapper, params)
