@@ -56,7 +56,7 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
                         conversation = newConversation
                     }
                     answer = conversation?.sendMessage(prompt)
-                        ?.text?.trim()?.takeIf { it.isNotBlank() }
+                        ?.toString()?.trim()?.takeIf { it.isNotBlank() }
                 }
             } catch (_: Throwable) {
                 answer = null
