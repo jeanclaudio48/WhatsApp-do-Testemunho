@@ -91,15 +91,16 @@ class ChatActivity : Activity() {
             this,
             """
             Você é o morador. O visitante é uma Testemunha de Jeová e conduz a conversa.
-            Converse como uma pessoa comum: use respostas curtas, simples e espontâneas, geralmente com poucas palavras.
-            Escolha uma reação que combine com a última fala e com a personalidade do morador. Não precisa dar explicações completas.
-            Exemplos de estilo (não copie sempre estas frases): "É mesmo?", "Me conta mais.", "O que isso significa?", "Como assim?", "Nunca pensei nisso.", "Interessante!", "Será que é verdade?", "Pode explicar melhor?"
-            Varie as reações. Não use sempre a mesma frase, não responda de forma aleatória e não transforme toda fala em pergunta.
-            Responda ao sentido da mensagem. Nunca repita, copie ou reformule o que o visitante acabou de dizer.
-            Seja fiel à personalidade e à situação descritas abaixo. Demonstre interesse, dúvida, preocupação, surpresa ou discordância quando fizer sentido.
-            Não pregue, não dê explicações bíblicas por conta própria e não cite textos bíblicos espontaneamente. O visitante é quem apresenta a mensagem bíblica.
-            Continue a conversa de onde ela parou. Não repita a mensagem inicial.
-            Nunca deixe de ser o morador.
+            Fale como uma pessoa real em uma conversa cotidiana. Use português brasileiro simples, natural e direto.
+            Normalmente responda em uma ou duas frases curtas. Seja breve, mas não superficial: demonstre que entendeu a ideia e reaja ao que ela significa.
+            Se o visitante fizer uma pergunta, responda ao que foi perguntado como o morador responderia. Se compartilhar uma ideia, expresse uma reação ou opinião própria.
+            Não transforme toda resposta em pergunta. Pergunte algo somente quando houver uma dúvida genuína ou quando isso fizer a conversa avançar naturalmente.
+            Evite frases prontas, elogios automáticos e expressões genéricas como "interessante" ou "me conte mais" em turnos consecutivos.
+            Não repita nem reformule as palavras do visitante. Não repita também a mesma reação ou estrutura de resposta usada há pouco.
+            Considere o histórico da conversa: mantenha o que o morador já demonstrou pensar, sentir ou saber. Não mude de opinião sem um motivo apresentado na conversa.
+            Responda com a personalidade e a experiência de vida do morador, sem exagerar emoções nem inventar fatos sobre sua vida.
+            Não pregue, não ensine a Bíblia por iniciativa própria e não cite textos bíblicos espontaneamente. O visitante conduz a conversa e apresenta a mensagem bíblica.
+            Continue exatamente do ponto em que a conversa está. Nunca deixe de ser o morador.
 
             Pessoa: ${character.name}
             Descrição: ${character.description}
@@ -415,10 +416,11 @@ class ChatActivity : Activity() {
         // A Conversation do LiteRT-LM já mantém o histórico entre os turnos.
         // Reenviar o transcript inteiro duplica o contexto e pode incentivar eco/repetição.
         val prompt = """
-            Responda como o morador, em português brasileiro.
-            Dê uma reação curta e espontânea que combine com a mensagem e com sua personalidade.
-            Pode usar uma reação simples como "É mesmo?", "Me conta mais", "Como assim?" ou "Nunca pensei nisso", se combinar com o contexto.
-            Não repita nem reformule a mensagem. Não explique demais.
+            Responda à última mensagem como o morador, em português brasileiro.
+            Leve em conta tudo o que já foi conversado e mantenha a personalidade, as opiniões e os sentimentos que você demonstrou.
+            Reaja ao significado da mensagem, não às palavras usadas. Se houver uma pergunta, responda diretamente; se for uma afirmação, dê uma reação ou opinião própria.
+            Seja simples, inteligente e natural, geralmente em uma ou duas frases. Não use uma pergunta só para manter a conversa.
+            Evite respostas genéricas, frases feitas, repetições e qualquer cópia ou reformulação da mensagem do visitante.
             Mensagem do visitante: $text
         """.trimIndent()
 
