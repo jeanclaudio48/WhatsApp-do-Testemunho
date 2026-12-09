@@ -1,3 +1,4 @@
+
 package com.whatsappdotestemunho
 
 import android.app.Activity
@@ -367,7 +368,6 @@ class ChatActivity : Activity() {
         reactionView.text =
             "${reaction.emoji} ${reaction.expression}"
 
-        // Atualiza a expressão visual do avatar.
         characterAvatarView.animate().cancel()
 
         characterAvatarView.animate()
@@ -601,6 +601,24 @@ class ChatActivity : Activity() {
         }
 
         bubble.addView(messageText)
+
+        // Mostra a reação emocional nas mensagens do personagem.
+        if (!isPlayer) {
+
+            val reaction = ConversationEngine.getCurrentReaction(
+                character,
+                situation
+            )
+
+            val reactionText = TextView(this).apply {
+                text = "${reaction.emoji} ${reaction.expression}"
+                textSize = if (wideScreen) 14f else 12f
+                setTextColor(green)
+                setPadding(0, dp(7), 0, dp(2))
+            }
+
+            bubble.addView(reactionText)
+        }
 
         val timeView = TextView(this).apply {
             text = message.time + if (isPlayer) "  ✓✓" else ""
