@@ -288,34 +288,31 @@ object ConversationEngine {
         messageCount: Int
     ): String {
 
-        val message = normalize(playerMessage)
-
-        if (message.isBlank()) {
-            return "Desculpe, não consegui entender. Você pode explicar melhor?"
-        }
-
-        if (message.length < 8) {
-            return "Pode me explicar um pouco mais? Quero entender melhor o que você está dizendo."
-        }
-
+        val message = normalize(playerMessage).trim()
         val key = sessionKey(character, situation)
-
-        updateReaction(
-            character,
-            situation,
-            playerMessage
-        )
 
         val memory = memories.getOrPut(key) {
             ConversationMemory()
         }
 
-        memory.messageCount++
+        if (message.isBlank()) {
+            return rememberResponse(
+                key,
+                memory,
+                "Não entendi muito bem. Pode me explicar de outra maneira?"
+            )
+        }
+
+        updateReaction(character, situation, playerMessage)
 
         val previousMessages = memory.recentPlayerMessages.toList()
+        val previousTopic = previousMessages.lastOrNull()
+            ?.let { identifyTopic(it) }
+            .orEmpty()
+
+        memory.messageCount++
 
         memory.recentPlayerMessages.add(message)
-
         while (memory.recentPlayerMessages.size > 8) {
             memory.recentPlayerMessages.removeAt(0)
         }
@@ -326,6 +323,55 @@ object ConversationEngine {
             }
         }
 
+        val currentTopic = identifyTopic(message)
+
+        // Primeiro identifica objeções para não confundi-las com respostas curtas.
+        val isObjection = containsAny(
+            message,
+            listOf(
+                "nao concordo",
+                "nao acredito",
+                "isso nao faz sentido",
+                "tenho minhas duvidas",
+                "nao vejo como",
+                "nao consigo acreditar",
+                "ja ouvi diferente",
+                "minha religiao",
+                "discordo"
+            )
+        )
+
+        if (isObjection) {
+            memory.lastIntent = "objection"
+            return deliverResponse(
+                key,
+                memory,
+                character,
+                "objection",
+                listOf(
+                    "Entendo. Não quero que você concorde comigo só por concordar. Gostaria de entender melhor seu ponto de vista.",
+                    "É justo ter suas próprias opiniões. O que mais me ajudaria seria compreender o motivo do que você pensa.",
+                    "Interessante você pensar assim. Existe alguma experiência que fez você chegar a essa conclusão?",
+                    "Não tinha pensado por esse lado. Podemos conversar um pouco mais sobre isso?",
+                    "Gosto quando podemos conversar com respeito, mesmo tendo opiniões diferentes.",
+                    "Você levantou uma questão importante. Como chegou a essa conclusão?"
+                )
+            )
+        }
+
+        // Respostas curtas são interpretadas considerando o que já foi conversado.
+        val shortResponses = getShortResponse(message)
+        if (shortResponses != null) {
+            memory.lastIntent = "short_response"
+            return deliverResponse(
+                key,
+                memory,
+                character,
+                "short_response-${memory.lastIntent}",
+                shortResponses
+            )
+        }
+
         val hasBibleReference = Regex(
             """\b\d?\s*(genesis|exodo|levitico|numeros|deuteronomio|josue|juizes|rute|samuel|reis|cronicas|esdras|neemias|ester|jo|salmos?|proverbios|eclesiastes|cantico|isaias|jeremias|lamentacoes|ezequiel|daniel|oseias|joel|amos|obadias|jonas|miqueias|naum|habacuque|sofonias|ageu|zacarias|malaquias|mateus|marcos|lucas|joao|atos|romanos|corintios|galatas|efesios|filipenses|colossenses|tessalonicenses|timoteo|tito|filemom|hebreus|tiago|pedro|judas|apocalipse)\s+\d+\s*:\s*\d+""",
             RegexOption.IGNORE_CASE
@@ -333,38 +379,41 @@ object ConversationEngine {
 
         if (hasBibleReference) {
             memory.lastIntent = "bible_reference"
-
             return deliverResponse(
                 key,
                 memory,
                 character,
                 "bible_reference",
                 listOf(
-                    "Gostaria de entender melhor esse texto. O que ele quer dizer?",
-                    "Esse texto parece interessante. Como ele se relaciona com o que estamos conversando?",
-                    "Nunca tinha observado esse ensinamento. Pode explicar um pouco mais?",
-                    "E o que esse trecho nos ensina sobre Deus?"
+                    "Gostaria de entender melhor esse texto. Como você explicaria o significado dele?",
+                    "Interessante! O que mais esse trecho ensina?",
+                    "Nunca tinha observado esse detalhe. Como ele se relaciona com nossa conversa?",
+                    "E o que esse trecho nos ensina sobre Deus?",
+                    "Esse texto me deixou curioso. Você pode explicar o contexto?",
+                    "Gostaria de entender como esse conselho pode ajudar na vida real.",
+                    "Como podemos colocar esse ensinamento em prática?"
                 )
             )
         }
 
         val repeatedIdea = previousMessages.any {
-            similarity(it, message) >= 0.75
+            similarity(it, message) >= 0.82
         }
 
-        if (repeatedIdea) {
+        if (repeatedIdea && message.length > 20) {
             memory.lastIntent = "repetition"
-
             return deliverResponse(
                 key,
                 memory,
                 character,
                 "repetition",
                 listOf(
-                    "Acho que você já comentou algo parecido. Pode me explicar esse ponto de outra maneira?",
-                    "Entendi melhor agora. Existe mais algum detalhe importante sobre isso?",
-                    "Você está voltando a esse assunto. Acho que ele merece mesmo atenção.",
-                    "Estou tentando compreender melhor essa ideia. Pode dar um exemplo?"
+                    "Acho que estamos falando de algo parecido. Você poderia me mostrar um exemplo diferente?",
+                    "Entendi. Acho que agora consegui compreender melhor o que você quer dizer.",
+                    "Esse ponto parece importante. Existe algum outro aspecto que deveríamos considerar?",
+                    "Você poderia explicar isso de uma forma mais prática?",
+                    "Estou acompanhando seu raciocínio. Como essa ideia se aplica ao meu caso?",
+                    "Acho que entendi a ideia principal. O que mais você considera importante nesse assunto?"
                 )
             )
         }
@@ -379,10 +428,14 @@ object ConversationEngine {
 
         val matchingRule = allRules
             .map { rule ->
-                val score = rule.keywords.count {
-                    message.contains(normalize(it))
+                val score = rule.keywords.sumOf { keyword ->
+                    val normalizedKeyword = normalize(keyword)
+                    if (message.contains(normalizedKeyword)) {
+                        if (normalizedKeyword.contains(" ")) 3 else 2
+                    } else {
+                        0
+                    }
                 }
-
                 rule to score
             }
             .filter { it.second > 0 }
@@ -397,19 +450,397 @@ object ConversationEngine {
                 memory,
                 character,
                 matchingRule.id,
-                matchingRule.responses
+                matchingRule.responses + getExpandedResponses(
+                    matchingRule.id,
+                    currentTopic,
+                    memory.messageCount
+                )
             )
         }
 
-        val response = generateContextualResponse(
-            character,
-            situation,
-            memory
-        )
+        val isQuestion = containsAny(
+            message,
+            listOf(
+                "como",
+                "porque",
+                "por que",
+                "qual",
+                "quais",
+                "quando",
+                "onde",
+                "quem",
+                "sera que",
+                "e verdade",
+                "voce acha",
+                "o que significa",
+                "o que acontece"
+            )
+        ) || message.endsWith("?")
+
+        if (isQuestion) {
+            memory.lastIntent = "natural_question"
+            return deliverResponse(
+                key,
+                memory,
+                character,
+                "natural_question",
+                getQuestionResponses(currentTopic)
+            )
+        }
+
+        val changedTopic =
+            currentTopic.isNotEmpty() &&
+            previousTopic.isNotEmpty() &&
+            currentTopic != previousTopic
+
+        if (changedTopic) {
+            memory.lastIntent = "topic_change"
+            return deliverResponse(
+                key,
+                memory,
+                character,
+                "topic_change",
+                getTopicChangeResponses(currentTopic)
+            )
+        }
 
         memory.lastIntent = "context"
 
-        return rememberResponse(key, memory, response)
+        return deliverResponse(
+            key,
+            memory,
+            character,
+            "context-${currentTopic.ifEmpty { situation.id }}",
+            getConversationResponses(
+                character,
+                situation,
+                memory,
+                currentTopic
+            )
+        )
+    }
+
+    private fun containsAny(
+        message: String,
+        expressions: List<String>
+    ): Boolean {
+        return expressions.any { expression ->
+            message.contains(normalize(expression))
+        }
+    }
+
+    private fun identifyTopic(message: String): String {
+        val normalizedMessage = normalize(message)
+
+        val scores = topicKeywords.mapValues { (_, keywords) ->
+            keywords.count { keyword ->
+                normalizedMessage.contains(normalize(keyword))
+            }
+        }
+
+        return scores.entries
+            .filter { it.value > 0 }
+            .maxByOrNull { it.value }
+            ?.key
+            .orEmpty()
+    }
+
+    private fun getShortResponse(message: String): List<String>? {
+        val clean = message.trim().trimEnd('.', '!', '?', ',')
+
+        return when {
+            clean in listOf("sim", "isso", "isso mesmo", "exatamente", "concordo") ->
+                listOf(
+                    "Que bom! Pode continuar. Estou gostando de entender esse assunto.",
+                    "Entendi. E como isso poderia me ajudar na prática?",
+                    "Certo! Acho que estou começando a compreender melhor.",
+                    "Interessante. O que mais você poderia me explicar?",
+                    "Faz sentido. Nunca tinha pensado nisso dessa maneira."
+                )
+
+            clean in listOf("nao", "de jeito nenhum", "acho que nao") ->
+                listOf(
+                    "Tudo bem. Gostaria de entender melhor o que você pensa sobre isso.",
+                    "Entendo. Você poderia me explicar o motivo?",
+                    "Sem problemas. Podemos conversar sobre outro aspecto do assunto.",
+                    "Certo. Talvez eu precise pensar melhor sobre essa questão."
+                )
+
+            clean in listOf("talvez", "quem sabe", "pode ser") ->
+                listOf(
+                    "É, talvez seja interessante pensar um pouco mais nisso.",
+                    "Também acho que vale a pena analisar essa possibilidade.",
+                    "O que poderia me ajudar a ter mais certeza?",
+                    "Gostaria de entender melhor essa ideia."
+                )
+
+            clean in listOf("obrigado", "obrigada", "valeu") ->
+                listOf(
+                    "Por nada! É muito bom poder conversar assim.",
+                    "Eu que agradeço por explicar com paciência.",
+                    "Obrigado pela atenção. Gostei da conversa."
+                )
+
+            clean in listOf("entendi", "compreendi", "certo") ->
+                listOf(
+                    "Que bom! E como você chegou a entender esse assunto dessa maneira?",
+                    "Certo. Acho que estou conseguindo acompanhar.",
+                    "Interessante. Existe mais alguma coisa importante que eu deveria saber?"
+                )
+
+            else -> null
+        }
+    }
+
+    private fun getExpandedResponses(
+        intent: String,
+        topic: String,
+        messageCount: Int
+    ): List<String> {
+        val responses = mutableListOf<String>()
+
+        when (intent) {
+            "empathy" -> responses.addAll(
+                listOf(
+                    "É bom perceber que alguém tenta entender o que estou passando.",
+                    "Às vezes é difícil encontrar alguém com quem conversar sobre essas coisas.",
+                    "Obrigado por não minimizar o que estou sentindo.",
+                    "Sua atenção me faz sentir mais à vontade para conversar.",
+                    "Nem sempre consigo falar sobre isso, então agradeço por me ouvir."
+                )
+            )
+
+            "comfort" -> responses.addAll(
+                listOf(
+                    "Gostaria de conseguir sentir essa segurança nos momentos difíceis.",
+                    "É bom pensar que não estamos sozinhos.",
+                    "Como posso desenvolver uma amizade mais próxima com Deus?",
+                    "Isso me faz pensar de uma maneira mais positiva.",
+                    "Seria bom aprender a confiar mais nessa promessa."
+                )
+            )
+
+            "bible" -> responses.addAll(
+                listOf(
+                    "Gosto quando podemos analisar o que a Bíblia realmente ensina.",
+                    "E como podemos saber se estamos entendendo corretamente esse texto?",
+                    "Será que esse conselho ainda é útil nos dias de hoje?",
+                    "É interessante como um ensinamento antigo pode ter aplicação atualmente.",
+                    "Você costuma pesquisar outros textos relacionados a esse assunto?"
+                )
+            )
+
+            "hope" -> responses.addAll(
+                listOf(
+                    "Pensar nessa possibilidade muda bastante a maneira de enxergar o futuro.",
+                    "Eu gostaria de ter motivos concretos para acreditar nessa esperança.",
+                    "Como essa promessa poderia influenciar minhas decisões hoje?",
+                    "Seria muito bom ter algo assim para aguardar.",
+                    "Essa esperança poderia ajudar muitas pessoas que estão desanimadas."
+                )
+            )
+
+            "doubt" -> responses.addAll(
+                listOf(
+                    "Não quero tirar conclusões precipitadas. Preciso entender melhor.",
+                    "Talvez exista algum detalhe que ainda não considerei.",
+                    "Você poderia me ajudar a analisar isso com calma?",
+                    "Gosto de poder fazer perguntas sem me sentir pressionado.",
+                    "Acho importante examinar os motivos antes de formar uma opinião."
+                )
+            )
+        }
+
+        if (topic.isNotEmpty()) {
+            responses.addAll(getTopicChangeResponses(topic))
+        }
+
+        if (messageCount > 4) {
+            responses.addAll(
+                listOf(
+                    "Estou gostando da nossa conversa. Você tem mais alguma coisa para me mostrar?",
+                    "Quanto mais conversamos, mais coisas interessantes aparecem.",
+                    "Acho que essa conversa está me fazendo refletir bastante.",
+                    "É bom poder conversar sem pressa sobre assuntos importantes."
+                )
+            )
+        }
+
+        return responses
+    }
+
+    private fun getQuestionResponses(topic: String): List<String> {
+        return when (topic) {
+            "sofrimento" -> listOf(
+                "Essa é uma pergunta importante. Como você acha que podemos encontrar alívio nessas situações?",
+                "Gostaria de saber se existe alguma orientação que possa realmente ajudar.",
+                "É difícil lidar com isso. O que você acha que poderia fazer diferença?",
+                "Como outras pessoas conseguem enfrentar situações parecidas?"
+            )
+
+            "deus" -> listOf(
+                "Essa é uma questão que sempre tive curiosidade de entender.",
+                "Como podemos conhecer melhor a personalidade de Deus?",
+                "O que faz você ter essa confiança em Deus?",
+                "Existe algum relato bíblico que ajude a entender isso?"
+            )
+
+            "biblia" -> listOf(
+                "Gostaria de entender melhor. Você pode me mostrar como chegou a essa conclusão?",
+                "E como posso ter certeza de que entendi corretamente?",
+                "O que esse ensinamento muda na nossa vida?",
+                "Como posso pesquisar mais sobre esse assunto?"
+            )
+
+            "esperanca" -> listOf(
+                "Seria maravilhoso. O que faz você ter certeza dessa esperança?",
+                "Como seria nossa vida se essa promessa se cumprisse?",
+                "Existe algum motivo para acreditar que isso realmente vai acontecer?",
+                "O que a Bíblia diz sobre quando isso vai acontecer?"
+            )
+
+            "familia" -> listOf(
+                "Esse assunto é muito importante para mim. Como isso poderia ajudar minha família?",
+                "Será que existe algum conselho prático para situações assim?",
+                "Como podemos melhorar esse tipo de relacionamento?",
+                "Você conhece algum princípio bíblico que possa ajudar?"
+            )
+
+            "morte" -> listOf(
+                "É um assunto delicado. Existe alguma esperança para quem perdeu alguém?",
+                "Gostaria muito de encontrar consolo sobre isso.",
+                "O que a Bíblia diz que pode ajudar alguém que está sofrendo?",
+                "Como posso explicar esse assunto para alguém que está de luto?"
+            )
+
+            else -> listOf(
+                "Nunca tinha pensado nessa pergunta. Como você responderia?",
+                "Gostaria de entender melhor esse assunto.",
+                "Essa é uma boa pergunta. O que você acha?",
+                "Pode me explicar um pouco mais sobre isso?",
+                "O que te levou a pensar nessa questão?",
+                "Existe algum exemplo que ajude a entender melhor?"
+            )
+        }
+    }
+
+    private fun getTopicChangeResponses(topic: String): List<String> {
+        return when (topic) {
+            "sofrimento" -> listOf(
+                "Esse assunto é importante. Às vezes a vida apresenta desafios que parecem difíceis de enfrentar.",
+                "Entendo. Você acha que existe alguma orientação que poderia ajudar em momentos assim?",
+                "É algo que muitas pessoas enfrentam. Como podemos encontrar forças nessas horas?"
+            )
+
+            "deus" -> listOf(
+                "Sempre tive curiosidade sobre Deus. Como podemos conhecer melhor quem ele é?",
+                "Esse assunto me interessa. O que a Bíblia ensina sobre isso?",
+                "Você acha possível desenvolver uma amizade com Deus?"
+            )
+
+            "biblia" -> listOf(
+                "Gosto de conversar sobre a Bíblia. Existe algum ensinamento que você considera especialmente importante?",
+                "E como podemos colocar esse conselho em prática?",
+                "Como podemos ter certeza de que estamos entendendo o texto corretamente?"
+            )
+
+            "esperanca" -> listOf(
+                "Pensar no futuro é interessante. Você acredita que as coisas realmente podem melhorar?",
+                "Gostaria de conhecer melhor essa esperança.",
+                "O que a Bíblia promete para o futuro?"
+            )
+
+            "familia" -> listOf(
+                "Família é um assunto muito importante. Como podemos ter relacionamentos mais felizes?",
+                "Acho que todos nós precisamos de bons conselhos para lidar com a família.",
+                "Será que a Bíblia tem orientações práticas para a vida em família?"
+            )
+
+            "morte" -> listOf(
+                "Esse é um assunto delicado. É importante encontrar consolo quando perdemos alguém.",
+                "Gostaria de entender melhor o que a Bíblia ensina sobre a morte.",
+                "Muitas pessoas têm dúvidas sobre esse assunto. Você também conversa sobre isso?"
+            )
+
+            "religiao" -> listOf(
+                "É interessante conversar sobre crenças diferentes. Como podemos descobrir o que a Bíblia realmente ensina?",
+                "Acho importante poder conversar sobre religião com respeito.",
+                "Como podemos comparar nossas crenças com o que está escrito na Bíblia?"
+            )
+
+            else -> listOf(
+                "Interessante mudar um pouco de assunto. Pode me contar mais?",
+                "Esse é outro ponto que vale a pena conversar.",
+                "Nunca tinha pensado nesse aspecto. Gostaria de entender melhor."
+            )
+        }
+    }
+
+    private fun getConversationResponses(
+        character: Character,
+        situation: Situation,
+        memory: ConversationMemory,
+        topic: String
+    ): List<String> {
+        val responses = mutableListOf<String>()
+
+        responses.addAll(
+            when (situation.category) {
+                "Sentimentos e dificuldades" -> listOf(
+                    "Tenho pensado bastante sobre isso ultimamente. O que você faria no meu lugar?",
+                    "É difícil encontrar uma solução quando estamos passando por uma situação assim.",
+                    "Gostaria de saber como outras pessoas conseguem lidar com isso.",
+                    "Você acha que esse conselho poderia funcionar na minha situação?",
+                    "É bom conversar sobre algo que realmente faz parte da vida.",
+                    "Às vezes a gente precisa ouvir uma perspectiva diferente."
+                )
+
+                "Bíblia e fé" -> listOf(
+                    "Gosto de entender os motivos por trás dos ensinamentos.",
+                    "Será que existe outro texto bíblico que fale sobre isso?",
+                    "Como posso pesquisar mais sobre esse assunto?",
+                    "Gostaria de entender como isso se aplica aos nossos dias.",
+                    "É interessante analisar essas ideias com calma.",
+                    "O que você considera a parte mais importante desse ensinamento?"
+                )
+
+                "Esperança e futuro" -> listOf(
+                    "Confesso que gostaria muito de ter mais motivos para olhar para o futuro com confiança.",
+                    "Como essa esperança pode ajudar alguém que está desanimado?",
+                    "É bom pensar que os problemas atuais não precisam definir nosso futuro.",
+                    "Gostaria de saber mais sobre o que a Bíblia promete.",
+                    "Essa conversa me fez refletir sobre o futuro.",
+                    "Seria bom entender como essa esperança pode influenciar o presente."
+                )
+
+                else -> listOf(
+                    "Entendi. Nunca tinha pensado nisso dessa maneira.",
+                    "Pode me contar um pouco mais sobre sua experiência?",
+                    "E como você colocaria isso em prática?",
+                    "Acho interessante conversar sobre assuntos assim.",
+                    "Gostaria de conhecer outro exemplo.",
+                    "Como você explicaria essa ideia para alguém que nunca ouviu falar dela?"
+                )
+            }
+        )
+
+        if (memory.messageCount > 2) {
+            responses.addAll(
+                listOf(
+                    "Acho que estou começando a entender melhor seu ponto de vista.",
+                    "É interessante como uma conversa pode fazer a gente refletir.",
+                    "Obrigado por ter paciência para conversar comigo.",
+                    "Você consegue explicar esse assunto de um jeito fácil de acompanhar.",
+                    "Aos poucos estou conseguindo organizar melhor minhas ideias sobre isso."
+                )
+            )
+        }
+
+        if (topic.isNotEmpty()) {
+            responses.addAll(getTopicChangeResponses(topic))
+        }
+
+        return responses
     }
 
     private fun deliverResponse(
