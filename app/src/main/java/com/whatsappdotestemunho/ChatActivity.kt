@@ -433,8 +433,8 @@ class ChatActivity : Activity() {
             sendButton.alpha = 1f
         }
 
-        localAiManager?.generateResponse(prompt) { aiResponse, aiError ->
-            if (isFinishing || isDestroyed) return@generateResponse
+        localAiManager?.generateResponse(prompt) firstResponse@{ aiResponse, aiError ->
+            if (isFinishing || isDestroyed) return@firstResponse
 
             val generated = aiResponse?.trim().orEmpty()
             if (generated.isNotBlank() && !isEchoOfVisitor(text, generated)) {
@@ -447,8 +447,8 @@ class ChatActivity : Activity() {
                     Tente novamente. Diga uma reação própria e natural como morador.
                     Use no máximo duas frases curtas. Não copie nem reformule a fala.
                     """.trimIndent()
-                localAiManager?.generateResponse(correctionPrompt) { corrected, retryError ->
-                    if (isFinishing || isDestroyed) return@generateResponse
+                localAiManager?.generateResponse(correctionPrompt) retryResponse@{ corrected, retryError ->
+                    if (isFinishing || isDestroyed) return@retryResponse
 
                     val correctedText = corrected?.trim().orEmpty()
                     val finalText = correctedText.takeIf {
