@@ -424,8 +424,16 @@ class ChatActivity : Activity() {
             Agora responda à última mensagem do visitante, sem repetir falas anteriores.
         """.trimIndent()
 
-        localAiManager?.generateResponse(prompt) { aiResponse ->
+        localAiManager?.generateResponse(prompt) { aiResponse, aiError ->
             if (isFinishing || isDestroyed) return@generateResponse
+
+            if (aiResponse.isNullOrBlank() && aiError != null) {
+                Toast.makeText(
+                    this,
+                    "Falha na IA local: $aiError",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
 
             val response = aiResponse?.takeIf { it.isNotBlank() }
                 ?: ConversationEngine.generateResponse(
