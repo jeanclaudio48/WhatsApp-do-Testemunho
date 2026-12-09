@@ -24,8 +24,17 @@ class MainActivity : Activity() {
 
     private lateinit var content: LinearLayout
     private lateinit var searchInput: EditText
+    private lateinit var tabs: LinearLayout
 
     private var selectedTab = 0
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun isWideScreen(): Boolean {
+        return resources.configuration.smallestScreenWidthDp >= 600
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,15 +56,21 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(20, 18, 20, 18)
+            setPadding(
+                dp(if (isWideScreen()) 24 else 16),
+                dp(12),
+                dp(12),
+                dp(12)
+            )
             setBackgroundColor(green)
         }
 
         val title = TextView(this).apply {
             text = "WhatsApp do Testemunho"
-            textSize = 21f
+            textSize = if (isWideScreen()) 23f else 19f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
+            maxLines = 1
         }
 
         header.addView(
@@ -63,16 +78,20 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        val searchButton = headerIcon("⌕") {
-            searchInput.visibility =
-                if (searchInput.visibility == View.VISIBLE) {
-                    View.GONE
-                } else {
-                    View.VISIBLE
-                }
-        }
+        header.addView(
+            headerIcon("⌕") {
+                searchInput.visibility =
+                    if (searchInput.visibility == View.VISIBLE) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
 
-        header.addView(searchButton)
+                if (searchInput.visibility == View.VISIBLE) {
+                    searchInput.requestFocus()
+                }
+            }
+        )
 
         header.addView(
             headerIcon("⋮") {
@@ -84,12 +103,13 @@ class MainActivity : Activity() {
 
         // Pesquisa
         searchInput = EditText(this).apply {
-            hint = "Pesquisar conversas"
+            hint = "Pesquisar conversas ou situações"
             textSize = 15f
             setSingleLine(true)
-            setPadding(18, 8, 18, 8)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
             setTextColor(dark)
-            setBackground(rounded(Color.rgb(245, 247, 246), 28))
+            setHintTextColor(secondary)
+            setBackground(rounded(Color.rgb(245, 247, 246), 24))
             visibility = View.GONE
 
             addTextChangedListener(SimpleTextWatcher {
@@ -97,12 +117,17 @@ class MainActivity : Activity() {
             })
         }
 
-        val searchParams = LinearLayout.LayoutParams(-1, 48)
-        searchParams.setMargins(14, 10, 14, 4)
+        val searchParams = LinearLayout.LayoutParams(
+            -1,
+            dp(50)
+        ).apply {
+            setMargins(dp(14), dp(10), dp(14), dp(5))
+        }
+
         root.addView(searchInput, searchParams)
 
         // Abas
-        val tabs = LinearLayout(this).apply {
+        tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(green)
         }
@@ -110,13 +135,14 @@ class MainActivity : Activity() {
         addTab(tabs, "CONVERSAS", 0)
         addTab(tabs, "SITUAÇÕES", 1)
 
-        updateTabs(tabs)
+        updateTabs()
 
         root.addView(tabs)
 
-        // Conteúdo
+        // Área de conteúdo
         val scroll = ScrollView(this).apply {
             isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
             setBackgroundColor(Color.WHITE)
         }
 
@@ -129,30 +155,32 @@ class MainActivity : Activity() {
 
         root.addView(
             scroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
-        // Botão nova conversa
+        // Área do botão nova conversa
         val randomArea = LinearLayout(this).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 20, 16)
+            setPadding(
+                dp(16),
+                dp(10),
+                dp(16),
+                dp(12)
+            )
             setBackgroundColor(Color.WHITE)
         }
 
         val randomButton = TextView(this).apply {
-            text = "🎲  Nova conversa"
+            text = "🎲   Nova conversa"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(22, 16, 22, 16)
+            setPadding(dp(24), dp(15), dp(24), dp(15))
             setBackground(rounded(green, 30))
             isFocusable = true
             isClickable = true
+            contentDescription = "Iniciar uma conversa aleatória"
 
             setOnClickListener {
                 startRandomConversation()
@@ -175,21 +203,21 @@ class MainActivity : Activity() {
 
         val tab = TextView(this).apply {
             text = label
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            setPadding(12, 17, 12, 15)
+            setPadding(dp(10), dp(16), dp(10), dp(16))
             isFocusable = true
             isClickable = true
+            tag = index
+            contentDescription = label
 
             setOnClickListener {
                 selectedTab = index
-                updateTabs(parent)
+                updateTabs()
                 renderContent()
             }
-
-            tag = index
         }
 
         parent.addView(
@@ -198,11 +226,11 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun updateTabs(parent: LinearLayout) {
+    private fun updateTabs() {
 
-        for (i in 0 until parent.childCount) {
+        for (i in 0 until tabs.childCount) {
 
-            val tab = parent.getChildAt(i) as TextView
+            val tab = tabs.getChildAt(i) as TextView
             val index = tab.tag as Int
 
             tab.setTextColor(
@@ -269,13 +297,14 @@ class MainActivity : Activity() {
 
     private fun showSituations() {
 
-        addSectionLabel("ESCOLHA UMA SITUAÇÃO")
-
         val query = searchInput.text.toString().trim()
+
+        addSectionLabel("ESCOLHA UMA SITUAÇÃO")
 
         val filtered = SituationData.situations.filter {
             it.title.contains(query, ignoreCase = true) ||
-            it.category.contains(query, ignoreCase = true)
+            it.category.contains(query, ignoreCase = true) ||
+            it.difficulty.contains(query, ignoreCase = true)
         }
 
         if (filtered.isEmpty()) {
@@ -308,36 +337,59 @@ class MainActivity : Activity() {
         action: () -> Unit
     ) {
 
+        val horizontalPadding = if (isWideScreen()) 22 else 14
+        val avatarSize = if (isWideScreen()) 62 else 54
+
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 12, 16, 12)
+            setPadding(
+                dp(horizontalPadding),
+                dp(13),
+                dp(horizontalPadding),
+                dp(13)
+            )
             setBackgroundColor(Color.WHITE)
             isFocusable = true
             isClickable = true
-            setOnClickListener { action() }
+
+            setOnClickListener {
+                action()
+            }
+
+            setOnFocusChangeListener { view, hasFocus ->
+                view.setBackgroundColor(
+                    if (hasFocus) Color.rgb(240, 248, 244)
+                    else Color.WHITE
+                )
+            }
         }
 
         val avatarView = TextView(this).apply {
             text = avatar
-            textSize = 30f
+            textSize = if (isWideScreen()) 34f else 30f
             gravity = Gravity.CENTER
-            setBackground(circleBackground(Color.rgb(235, 242, 238)))
+            setBackground(
+                circleBackground(Color.rgb(235, 242, 238))
+            )
         }
 
         row.addView(
             avatarView,
-            LinearLayout.LayoutParams(54, 54)
+            LinearLayout.LayoutParams(
+                dp(avatarSize),
+                dp(avatarSize)
+            )
         )
 
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 0, 8, 0)
+            setPadding(dp(13), 0, dp(6), 0)
         }
 
         val nameView = TextView(this).apply {
             text = name
-            textSize = 17f
+            textSize = if (isWideScreen()) 19f else 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(dark)
             maxLines = 1
@@ -347,8 +399,8 @@ class MainActivity : Activity() {
             text = preview
             textSize = 13f
             setTextColor(secondary)
-            maxLines = 1
-            setPadding(0, 5, 0, 0)
+            maxLines = 2
+            setPadding(0, dp(5), 0, 0)
         }
 
         details.addView(nameView)
@@ -364,6 +416,7 @@ class MainActivity : Activity() {
             textSize = 11f
             setTextColor(green)
             gravity = Gravity.END
+            maxLines = 1
         }
 
         row.addView(timeView)
@@ -374,8 +427,8 @@ class MainActivity : Activity() {
             setBackgroundColor(divider)
         }
 
-        val lineParams = LinearLayout.LayoutParams(-1, 1)
-        lineParams.marginStart = 82
+        val lineParams = LinearLayout.LayoutParams(-1, dp(1))
+        lineParams.marginStart = dp(horizontalPadding + avatarSize + 13)
 
         content.addView(line, lineParams)
     }
@@ -387,7 +440,7 @@ class MainActivity : Activity() {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(green)
-            setPadding(18, 18, 18, 12)
+            setPadding(dp(18), dp(18), dp(18), dp(12))
         }
 
         content.addView(label)
@@ -400,7 +453,7 @@ class MainActivity : Activity() {
             textSize = 15f
             setTextColor(secondary)
             gravity = Gravity.CENTER
-            setPadding(20, 50, 20, 50)
+            setPadding(dp(20), dp(50), dp(20), dp(50))
         }
 
         content.addView(view)
@@ -413,13 +466,20 @@ class MainActivity : Activity() {
 
         return TextView(this).apply {
             text = symbol
-            textSize = 28f
+            textSize = 27f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isFocusable = true
             isClickable = true
-            setPadding(10, 4, 10, 4)
-            setOnClickListener { action() }
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+            contentDescription = when (symbol) {
+                "⌕" -> "Pesquisar"
+                "⋮" -> "Mais opções"
+                else -> symbol
+            }
+            setOnClickListener {
+                action()
+            }
         }
     }
 
@@ -444,8 +504,14 @@ class MainActivity : Activity() {
         } ?: return
 
         val intent = Intent(this, ChatActivity::class.java).apply {
-            putExtra(ChatActivity.EXTRA_CHARACTER_ID, situation.characterId)
-            putExtra(ChatActivity.EXTRA_SITUATION_ID, situation.id)
+            putExtra(
+                ChatActivity.EXTRA_CHARACTER_ID,
+                situation.characterId
+            )
+            putExtra(
+                ChatActivity.EXTRA_SITUATION_ID,
+                situation.id
+            )
         }
 
         startActivity(intent)
@@ -459,11 +525,24 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
 
-        Toast.makeText(
-            this,
-            "WhatsApp do Testemunho",
-            Toast.LENGTH_SHORT
-        ).show()
+        val options = arrayOf(
+            "Nova conversa aleatória",
+            "Pesquisar",
+            "Sobre o aplicativo"
+        )
+
+        android.app.AlertDialog.Builder(this)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> startRandomConversation()
+                    1 -> {
+                        searchInput.visibility = View.VISIBLE
+                        searchInput.requestFocus()
+                    }
+                    2 -> showMessage("WhatsApp do Testemunho")
+                }
+            }
+            .show()
     }
 
     private fun underlineBackground(): GradientDrawable {
@@ -478,7 +557,7 @@ class MainActivity : Activity() {
     ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius.toFloat()
+            cornerRadius = dp(radius).toFloat()
         }
     }
 
