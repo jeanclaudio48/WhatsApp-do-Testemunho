@@ -19,8 +19,7 @@ object ConversationEngine {
         var messageCount: Int = 0
     )
 
-    private val memories =
-        mutableMapOf<String, ConversationMemory>()
+    private val memories = mutableMapOf<String, ConversationMemory>()
 
     private val recentResponses =
         mutableMapOf<String, MutableList<String>>()
@@ -30,7 +29,6 @@ object ConversationEngine {
         situation: Situation
     ) = "${character.id}-${situation.id}"
 
-    // Deve ser chamado quando uma nova conversa começa.
     fun startConversation(
         character: Character,
         situation: Situation
@@ -204,14 +202,12 @@ object ConversationEngine {
             memory.recentPlayerMessages.removeAt(0)
         }
 
-        // Identifica os assuntos mencionados.
         topicKeywords.forEach { (topic, keywords) ->
             if (keywords.any { message.contains(normalize(it)) }) {
                 memory.discussedTopics.add(topic)
             }
         }
 
-        // Identifica referências bíblicas.
         val hasBibleReference = Regex(
             """\b\d?\s*(genesis|exodo|levitico|numeros|deuteronomio|josue|juizes|rute|samuel|reis|cronicas|esdras|neemias|ester|jo|salmos?|proverbios|eclesiastes|cantico|isaias|jeremias|lamentacoes|ezequiel|daniel|oseias|joel|amos|obadias|jonas|miqueias|naum|habacuque|sofonias|ageu|zacarias|malaquias|mateus|marcos|lucas|joao|atos|romanos|corintios|galatas|efesios|filipenses|colossenses|tessalonicenses|timoteo|tito|filemom|hebreus|tiago|pedro|judas|apocalipse)\s+\d+\s*:\s*\d+""",
             RegexOption.IGNORE_CASE
@@ -219,19 +215,21 @@ object ConversationEngine {
 
         if (hasBibleReference) {
             memory.lastIntent = "bible_reference"
-            return rememberResponse(
+
+            return deliverResponse(
                 key,
                 memory,
-                chooseResponse(character.id, "bible_reference", listOf(
+                character,
+                "bible_reference",
+                listOf(
                     "Gostaria de entender melhor esse texto. O que ele quer dizer?",
                     "Esse texto parece interessante. Como ele se relaciona com o que estamos conversando?",
                     "Nunca tinha observado esse ensinamento. Pode explicar um pouco mais?",
                     "E o que esse trecho nos ensina sobre Deus?"
-                ))
+                )
             )
         }
 
-        // Se o usuário repetir a mesma ideia, o personagem demonstra atenção.
         val repeatedIdea = previousMessages.any {
             similarity(it, message) >= 0.75
         }
@@ -239,20 +237,20 @@ object ConversationEngine {
         if (repeatedIdea) {
             memory.lastIntent = "repetition"
 
-            return rememberResponse(
+            return deliverResponse(
                 key,
                 memory,
-                chooseResponse(character.id, "repetition", listOf(
+                character,
+                "repetition",
+                listOf(
                     "Acho que você já comentou algo parecido. Pode me explicar esse ponto de outra maneira?",
                     "Entendi melhor agora. Existe mais algum detalhe importante sobre isso?",
                     "Você está voltando a esse assunto. Acho que ele merece mesmo atenção.",
                     "Estou tentando compreender melhor essa ideia. Pode dar um exemplo?"
-                ))
+                )
             )
         }
 
-        // Escolhe a regra mais específica, em vez de depender
-        // apenas da ordem das listas.
         val allRules = (
             empathyRules +
             doubtRules +
@@ -276,14 +274,12 @@ object ConversationEngine {
         if (matchingRule != null) {
             memory.lastIntent = matchingRule.id
 
-            return rememberResponse(
+            return deliverResponse(
                 key,
                 memory,
-                chooseResponse(
-                    character.id,
-                    matchingRule.id,
-                    matchingRule.responses
-                )
+                character,
+                matchingRule.id,
+                matchingRule.responses
             )
         }
 
@@ -294,6 +290,30 @@ object ConversationEngine {
         )
 
         memory.lastIntent = "context"
+
+        return rememberResponse(key, memory, response)
+    }
+
+    private fun deliverResponse(
+        key: String,
+        memory: ConversationMemory,
+        character: Character,
+        intent: String,
+        baseResponses: List<String>
+    ): String {
+
+        val personalized = personalizeResponses(
+            character,
+            intent,
+            baseResponses
+        )
+
+        val response = chooseResponse(
+            character.id,
+            intent,
+            personalized,
+            memory.recentCharacterResponses
+        )
 
         return rememberResponse(key, memory, response)
     }
@@ -341,55 +361,178 @@ object ConversationEngine {
 
         val personalized = personalizeResponses(
             character,
+            "context",
             responses
         )
 
         return chooseResponse(
             character.id,
             "context-${situation.id}",
-            personalized
-        )
+            personalized,
+            memory.recentCharacterResponses
+        ).also {
+            memory.lastIntent = "context"
+        }.let {
+            // A resposta é registrada pelo método principal.
+            it
+        }
     }
 
     private fun personalizeResponses(
         character: Character,
-        responses: List<String>
+        intent: String,
+        baseResponses: List<String>
+    ): List<String> {
+
+        val personalResponses = when (character.id) {
+
+            "mariana" -> when (intent) {
+                "empathy", "comfort" -> listOf(
+                    "Sabe, às vezes eu só queria sentir que não estou sozinha. É bom poder conversar assim.",
+                    "Isso toca meu coração. Tenho passado por dias difíceis e precisava ouvir algo assim.",
+                    "Você está me ajudando a olhar para essa situação com um pouco mais de calma."
+                )
+
+                "doubt" -> listOf(
+                    "Eu queria acreditar nisso, mas algumas coisas que aconteceram comigo ainda me deixam insegura.",
+                    "Tenho vontade de entender, mas confesso que meu coração ainda fica cheio de dúvidas."
+                )
+
+                else -> listOf(
+                    "Eu fico pensando bastante nessas coisas. Será que isso também poderia me ajudar nos momentos difíceis?",
+                    "É bom conversar com alguém que tenha paciência para explicar. Pode continuar?",
+                    "Acho que preciso entender melhor isso para conseguir ter mais tranquilidade."
+                )
+            }
+
+            "ana" -> when (intent) {
+                "empathy", "comfort" -> listOf(
+                    "Obrigada por me ouvir. Nem sempre consigo falar sobre o que sinto.",
+                    "Esse assunto ainda mexe muito comigo. É bom poder conversar sem pressa.",
+                    "Às vezes a saudade é muito grande. Gostaria de encontrar um pouco de consolo."
+                )
+
+                "hope", "bible_reference" -> listOf(
+                    "Essa possibilidade me emociona. Gostaria muito de entender melhor essa esperança.",
+                    "Seria maravilhoso poder rever alguém tão querido. Como posso ter certeza dessa promessa?"
+                )
+
+                else -> listOf(
+                    "Nunca tinha pensado nisso dessa maneira. Preciso refletir um pouco.",
+                    "É um assunto importante para mim. Você pode explicar com calma?",
+                    "Gostaria de entender melhor, principalmente porque passei por algumas experiências difíceis."
+                )
+            }
+
+            "roberto" -> when (intent) {
+                "bible", "context" -> listOf(
+                    "Certo, mas como esse ensinamento funciona na prática?",
+                    "Pode dar um exemplo de uma situação do cotidiano?",
+                    "Gosto de explicações diretas. Qual seria a principal lição?"
+                )
+
+                "doubt" -> listOf(
+                    "Ainda não estou totalmente convencido. Que argumento poderia esclarecer essa questão?",
+                    "Vamos por partes. Qual é a base dessa explicação?"
+                )
+
+                else -> listOf(
+                    "Interessante. Como isso poderia ser útil no dia a dia?",
+                    "Entendi. Qual seria o próximo passo para aprender mais?",
+                    "Gosto de coisas que podemos colocar em prática."
+                )
+            }
+
+            "paulo" -> when (intent) {
+                "doubt", "bible_reference" -> listOf(
+                    "Mas como podemos verificar se essa interpretação está correta?",
+                    "Interessante. Existe algum outro texto que ajude a confirmar essa ideia?",
+                    "Quero entender o raciocínio por trás dessa conclusão. Pode explicar?"
+                )
+
+                "bible", "question" -> listOf(
+                    "E como você chegou a essa conclusão usando a Bíblia?",
+                    "Como esse ensinamento se diferencia do que outras religiões acreditam?",
+                    "Que evidências bíblicas sustentam essa explicação?"
+                )
+
+                else -> listOf(
+                    "É uma questão interessante. Mas será que existe outro ponto de vista?",
+                    "Gostaria de analisar melhor os argumentos antes de formar uma opinião.",
+                    "Pode explicar a lógica dessa ideia? Gosto de entender os motivos."
+                )
+            }
+
+            "lucas" -> when (intent) {
+                "hope", "comfort" -> listOf(
+                    "Nossa, seria muito bom mesmo! Às vezes fico preocupado com o que vai acontecer no futuro.",
+                    "Isso me deixa mais tranquilo. É difícil não ficar preocupado com tanta coisa acontecendo.",
+                    "Gostei dessa ideia! Dá até um pouco mais de ânimo para pensar no futuro."
+                )
+
+                "doubt" -> listOf(
+                    "É que às vezes parece difícil acreditar que as coisas vão melhorar. Como você consegue ter essa confiança?",
+                    "Tenho tantas dúvidas sobre o futuro. Queria encontrar uma resposta que realmente me tranquilizasse."
+                )
+
+                else -> listOf(
+                    "Legal! Nunca tinha pensado nisso desse jeito. Tem mais alguma coisa interessante sobre esse assunto?",
+                    "Caramba, isso é interessante! Como posso aprender mais?",
+                    "Gostei de conversar sobre isso. Acho que pode me ajudar a pensar de outra maneira."
+                )
+            }
+
+            else -> genericPersonalityResponses(
+                character,
+                intent
+            )
+        }
+
+        return personalResponses + baseResponses
+    }
+
+    private fun genericPersonalityResponses(
+        character: Character,
+        intent: String
     ): List<String> {
 
         val personality = normalize(character.personality)
 
         return when {
             personality.contains("sensivel") ||
-            personality.contains("emocional") -> responses + listOf(
-                "É um assunto que mexe comigo. Gostaria de conversar mais sobre isso.",
+            personality.contains("emocional") -> listOf(
+                "Esse assunto mexe comigo. Gostaria de conversar mais sobre isso.",
                 "Obrigado por falar comigo com tanta consideração."
             )
 
-            personality.contains("curioso") ||
-            personality.contains("questionador") -> responses + listOf(
+            personality.contains("questionador") ||
+            personality.contains("curioso") -> listOf(
                 "Tenho outra pergunta sobre isso. Como você explicaria esse detalhe?",
-                "E existe alguma evidência que ajude a entender melhor esse assunto?"
+                "Existe alguma evidência que ajude a entender melhor esse assunto?"
             )
 
-            personality.contains("ansioso") -> responses + listOf(
+            personality.contains("ansioso") -> listOf(
                 "Confesso que ainda fico preocupado com isso. O que poderia me tranquilizar?",
                 "Gostaria muito de encontrar uma resposta que me desse segurança."
             )
 
             personality.contains("pratico") ||
-            personality.contains("direto") -> responses + listOf(
+            personality.contains("direto") -> listOf(
                 "Entendi. Mas como isso funcionaria na prática?",
                 "Pode me dar um exemplo de como aplicar isso?"
             )
 
-            else -> responses
+            else -> listOf(
+                "Gostaria de entender melhor esse assunto. Pode continuar?"
+            )
         }
     }
 
     private fun chooseResponse(
         characterId: String,
         ruleId: String,
-        responses: List<String>
+        responses: List<String>,
+        recentInConversation: List<String> = emptyList()
     ): String {
 
         val key = "$characterId-$ruleId"
@@ -399,12 +542,18 @@ object ConversationEngine {
         }
 
         val available = responses.filter {
+            it !in recent && it !in recentInConversation
+        }
+
+        val fallback = responses.filter {
             it !in recent
         }
 
-        val selected = (available.ifEmpty {
-            responses
-        }).random()
+        val selected = when {
+            available.isNotEmpty() -> available.random()
+            fallback.isNotEmpty() -> fallback.random()
+            else -> responses.random()
+        }
 
         recent.add(selected)
 
