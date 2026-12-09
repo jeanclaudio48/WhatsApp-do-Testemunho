@@ -9,6 +9,8 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.RepetitionPenaltyConfig
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -58,13 +60,28 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
                     )
                     newEngine.initialize()
                     val newConversation = newEngine.createConversation(
-                        ConversationConfig(systemInstruction = Contents.of(systemInstruction))
+                        ConversationConfig(
+                            systemInstruction = Contents.of(systemInstruction),
+                            // Seed diferente por conversa; o padrão do LiteRT-LM é 0.
+                            samplerConfig = SamplerConfig(
+                                topK = 20,
+                                topP = 0.90,
+                                temperature = 0.85,
+                                seed = (System.nanoTime() xor System.currentTimeMillis()).toInt()
+                            )
+                        )
                     )
                     engine = newEngine
                     conversation = newConversation
                 }
 
-                val message = conversation!!.sendMessage(prompt)
+                val message = conversation!!.sendMessage(
+                    prompt,
+                    repetitionPenaltyConfig = RepetitionPenaltyConfig(
+                        repetitionPenalty = 1.12f,
+                        windowSize = 96
+                    )
+                )
                 answer = message.toString().trim()
                 if (answer.isNullOrBlank()) {
                     throw IllegalStateException("O modelo foi executado, mas não retornou texto.")
