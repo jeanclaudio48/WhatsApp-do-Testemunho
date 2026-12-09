@@ -529,7 +529,7 @@ class MainActivity : Activity() {
             "Nova conversa aleatória",
             "Pesquisar",
             "Sobre o aplicativo",
-            "Configurar IA local"
+            "Gerenciar modelos de IA"
         )
 
         android.app.AlertDialog.Builder(this)
