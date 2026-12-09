@@ -76,8 +76,14 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
                     conversation = newConversation
                 }
 
+                // O Qwen3 usa thinking por padrão. Desativamos esse modo apenas
+                // para esse modelo, mantendo o comportamento do LFM2.5 inalterado.
+                val isQwen3 = model.name.contains("qwen3", ignoreCase = true) ||
+                    model.name.contains("0.6B_dynamic_wi4b32_afp32_gpu_composites", ignoreCase = true)
+
                 val message = conversation!!.sendMessage(
                     prompt,
+                    extraContext = if (isQwen3) mapOf("enable_thinking" to false) else emptyMap(),
                     repetitionPenaltyConfig = RepetitionPenaltyConfig(
                         repetitionPenalty = 1.12f,
                         windowSize = 96
