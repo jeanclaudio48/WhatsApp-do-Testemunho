@@ -1,13 +1,13 @@
 package com.whatsappdotestemunho
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,22 +16,20 @@ import android.widget.Toast
 class MainActivity : Activity() {
 
     private val backgroundColor = Color.rgb(245, 247, 246)
-    private val greenColor = Color.rgb(18, 140, 75)
+    private val greenColor = Color.rgb(7, 94, 84)
     private val darkColor = Color.rgb(31, 41, 38)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = backgroundColor
+        window.statusBarColor = greenColor
         window.navigationBarColor = backgroundColor
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         showHome()
     }
 
     private fun showHome() {
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(backgroundColor)
@@ -70,7 +68,7 @@ class MainActivity : Activity() {
 
         val welcome = TextView(this).apply {
             text = "Suas conversas"
-            textSize = 22f
+            textSize = 23f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(darkColor)
         }
@@ -78,10 +76,10 @@ class MainActivity : Activity() {
         content.addView(welcome)
 
         val description = TextView(this).apply {
-            text = "Pratique situações do dia a dia e descubra como responder de maneira natural, respeitosa e usando a Bíblia."
+            text = "Escolha uma pessoa e pratique uma conversa sobre situações do dia a dia."
             textSize = 15f
             setTextColor(Color.DKGRAY)
-            setPadding(0, 10, 0, 22)
+            setPadding(0, 10, 0, 20)
         }
 
         content.addView(description)
@@ -91,25 +89,23 @@ class MainActivity : Activity() {
         addOption(
             content,
             "🎲  Situação aleatória",
-            "Receba uma situação surpresa e comece uma conversa."
+            "Receba uma situação surpresa."
         ) {
-            showMessage("Em breve: situações aleatórias!")
+            startRandomConversation()
         }
 
-        addOption(
-            content,
-            "💬  Escolher uma conversa",
-            "Escolha com quem você gostaria de conversar."
-        ) {
-            showMessage("Em breve: lista de personagens!")
-        }
+        addSectionTitle(content, "ESCOLHA UMA PESSOA")
 
-        addOption(
-            content,
-            "📚  Categorias",
-            "Família, trabalho, vizinhança, amizades e outras situações."
-        ) {
-            showMessage("Em breve: categorias de conversas!")
+        CharacterData.characters.forEach { character ->
+
+            addCharacter(
+                content,
+                character.avatar,
+                character.name,
+                character.description
+            ) {
+                openConversation(character.id)
+            }
         }
 
         addSectionTitle(content, "SEU PROGRESSO")
@@ -125,6 +121,7 @@ class MainActivity : Activity() {
         content.addView(progress)
 
         scroll.addView(content)
+
         root.addView(
             scroll,
             LinearLayout.LayoutParams(
@@ -137,13 +134,16 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun addSectionTitle(parent: LinearLayout, text: String) {
+    private fun addSectionTitle(
+        parent: LinearLayout,
+        text: String
+    ) {
         val label = TextView(this).apply {
             this.text = text
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(greenColor)
-            setPadding(0, 14, 0, 14)
+            setPadding(0, 18, 0, 14)
         }
 
         parent.addView(label)
@@ -181,13 +181,118 @@ class MainActivity : Activity() {
         card.addView(titleView)
         card.addView(descriptionView)
 
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        params.bottomMargin = 14
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.bottomMargin = 12
 
         parent.addView(card, params)
+    }
+
+    private fun addCharacter(
+        parent: LinearLayout,
+        avatar: String,
+        name: String,
+        description: String,
+        action: () -> Unit
+    ) {
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(18, 16, 18, 16)
+            background = roundedBackground(Color.WHITE, 16)
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { action() }
+        }
+
+        val avatarView = TextView(this).apply {
+            text = avatar
+            textSize = 32f
+            gravity = Gravity.CENTER
+            background = circleBackground(Color.rgb(235, 242, 238))
+        }
+
+        card.addView(
+            avatarView,
+            LinearLayout.LayoutParams(54, 54)
+        )
+
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 0, 0, 0)
+        }
+
+        val nameView = TextView(this).apply {
+            text = name
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(darkColor)
+        }
+
+        val descriptionView = TextView(this).apply {
+            text = description
+            textSize = 13f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 5, 0, 0)
+        }
+
+        details.addView(nameView)
+        details.addView(descriptionView)
+
+        card.addView(
+            details,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        val arrow = TextView(this).apply {
+            text = "›"
+            textSize = 30f
+            setTextColor(greenColor)
+        }
+
+        card.addView(arrow)
+
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.bottomMargin = 12
+
+        parent.addView(card, params)
+    }
+
+    private fun openConversation(characterId: String) {
+
+        val situation = SituationData.situations.firstOrNull {
+            it.characterId == characterId
+        }
+
+        if (situation == null) {
+            showMessage("Nenhuma situação cadastrada para essa pessoa.")
+            return
+        }
+
+        val intent = Intent(this, ChatActivity::class.java).apply {
+            putExtra(ChatActivity.EXTRA_CHARACTER_ID, characterId)
+            putExtra(ChatActivity.EXTRA_SITUATION_ID, situation.id)
+        }
+
+        startActivity(intent)
+    }
+
+    private fun startRandomConversation() {
+
+        val situation = SituationData.situations.random()
+
+        val intent = Intent(this, ChatActivity::class.java).apply {
+            putExtra(
+                ChatActivity.EXTRA_CHARACTER_ID,
+                situation.characterId
+            )
+            putExtra(
+                ChatActivity.EXTRA_SITUATION_ID,
+                situation.id
+            )
+        }
+
+        startActivity(intent)
     }
 
     private fun roundedBackground(
@@ -197,6 +302,13 @@ class MainActivity : Activity() {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = radius.toFloat()
+        }
+    }
+
+    private fun circleBackground(color: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            shape = GradientDrawable.OVAL
         }
     }
 
