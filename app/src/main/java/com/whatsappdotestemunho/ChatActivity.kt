@@ -51,6 +51,7 @@ class ChatActivity : Activity() {
 
     private val messages = mutableListOf<ChatMessage>()
 
+    private var localAiManager: LocalAiManager? = null
     private var responsePending = false
     private var typingRow: View? = null
 
@@ -84,6 +85,11 @@ class ChatActivity : Activity() {
 
         window.setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
+
+        localAiManager = LocalAiManager(
+            this,
+            "Você interpreta uma pessoa em uma situação de conversa de testemunho cristão. Seja natural, coerente, breve e respeitoso. Responda em português brasileiro. Não invente citações bíblicas. Pessoa: ${character.name}. Personalidade: ${character.personality}. Situação: ${situation.title}. Contexto: converse como essa pessoa, sem sair do papel."
         )
 
         createScreen()
@@ -388,21 +394,25 @@ class ChatActivity : Activity() {
 
         showTypingIndicator()
 
-        val response = ConversationEngine.generateResponse(
-            character = character,
-            situation = situation,
-            playerMessage = text,
-            messageCount = messages.size
-        )
+        val history = messages.takeLast(8).joinToString("\n") { message ->
+            val speaker = if (message.sender == MessageSender.PLAYER) "Visitante" else character.name
+            "$" + "speaker: $" + "{message.text}"
+        }
+        val prompt = "Continue a conversa de forma natural.\nSituação: $" + "{situation.title}\nHistórico recente:\n$" + "{history}\nResponda somente como $" + "{character.name}, em português brasileiro."
 
-        updateReactionDisplay()
+        localAiManager?.generateResponse(prompt) { aiResponse ->
+            if (isFinishing || isDestroyed) return@generateResponse
 
-        messageInput.postDelayed({
+            val response = aiResponse?.takeIf { it.isNotBlank() }
+                ?: ConversationEngine.generateResponse(
+                    character = character,
+                    situation = situation,
+                    playerMessage = text,
+                    messageCount = messages.size
+                )
 
-            if (isFinishing || isDestroyed) return@postDelayed
-
+            updateReactionDisplay()
             removeTypingIndicator()
-
             addMessage(
                 ChatMessage(
                     text = response,
@@ -410,13 +420,17 @@ class ChatActivity : Activity() {
                     time = currentTime()
                 )
             )
-
             responsePending = false
             messageInput.isEnabled = true
             sendButton.isEnabled = true
             sendButton.alpha = 1f
+        }
+    }
 
-        }, 700)
+    override fun onDestroy() {
+        localAiManager?.close()
+        localAiManager = null
+        super.onDestroy()
     }
 
     private fun showTypingIndicator() {
