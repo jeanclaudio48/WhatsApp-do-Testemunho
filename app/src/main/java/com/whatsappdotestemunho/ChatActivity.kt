@@ -89,7 +89,7 @@ class ChatActivity : Activity() {
 
         localAiManager = LocalAiManager(
             this,
-            "Você interpreta uma pessoa em uma situação de conversa de testemunho cristão. Seja natural, coerente, breve e respeitoso. Responda em português brasileiro. Não invente citações bíblicas. Pessoa: ${character.name}. Personalidade: ${character.personality}. Situação: ${situation.title}. Contexto: converse como essa pessoa, sem sair do papel."
+            "Você interpreta uma pessoa em uma situação de conversa de testemunho cristão. Seja natural, coerente, breve e respeitoso. Responda em português brasileiro. Quando o visitante fizer uma pergunta sobre a Bíblia, fé, esperança ou pedir um texto bíblico, mencione uma referência bíblica específica (livro, capítulo e versículo) e explique brevemente a ideia do texto, de maneira natural dentro da conversa. Se não tiver certeza da referência exata, não invente: diga que precisa confirmar. Não force textos bíblicos em assuntos sem relação com a Bíblia. Pessoa: ${character.name}. Personalidade: ${character.personality}. Situação: ${situation.title}. Contexto: converse como essa pessoa, sem sair do papel."
         )
 
         createScreen()
