@@ -398,7 +398,7 @@ class ChatActivity : Activity() {
             val speaker = if (message.sender == MessageSender.PLAYER) "Visitante" else character.name
             "$speaker: ${message.text}"
         }
-        val prompt = "Continue a conversa de forma natural.\nSituação: $" + "{situation.title}\nHistórico recente:\n$" + "{history}\nResponda somente como $" + "{character.name}, em português brasileiro."
+        val prompt = "Continue a conversa de forma natural.\\nSituação: ${situation.title}\\nHistórico recente:\\n${history}\\nResponda somente como ${character.name}, em português brasileiro."
 
         localAiManager?.generateResponse(prompt) { aiResponse ->
             if (isFinishing || isDestroyed) return@generateResponse
