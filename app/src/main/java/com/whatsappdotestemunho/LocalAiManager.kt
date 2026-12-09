@@ -18,11 +18,12 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
     companion object {
         const val MODEL_URL = "https://huggingface.co/litert-community/LFM2.5-VL-450M/resolve/main/LFM2.5-VL-450M_int4_fixB.litertlm"
         private const val MODEL_FILE_NAME = "LFM2.5-VL-450M_int4_fixB.litertlm"
-        fun modelFile(context: Context) = File(context.applicationContext.filesDir, MODEL_FILE_NAME)
-        fun isModelInstalled(context: Context): Boolean {
-            val file = modelFile(context)
-            return file.exists() && file.length() > 300L * 1024L * 1024L
-        }
+        fun modelFile(context: Context): File =
+            LocalAiModelStore.selectedModelFile(context)
+                ?: File(context.applicationContext.filesDir, MODEL_FILE_NAME)
+
+        fun isModelInstalled(context: Context): Boolean =
+            LocalAiModelStore.isUsableModel(LocalAiModelStore.selectedModelFile(context))
     }
 
     private val appContext = context.applicationContext
@@ -45,8 +46,8 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
                 if (!model.exists()) {
                     throw IllegalStateException("Modelo não encontrado no armazenamento interno do aplicativo.")
                 }
-                if (model.length() <= 300L * 1024L * 1024L) {
-                    throw IllegalStateException("Arquivo do modelo incompleto (${model.length() / (1024 * 1024)} MB).")
+                if (!LocalAiModelStore.isUsableModel(model)) {
+                    throw IllegalStateException("Arquivo do modelo incompleto ou inválido (${model.length() / (1024 * 1024)} MB).")
                 }
 
                 if (engine == null || conversation == null) {
