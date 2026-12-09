@@ -428,13 +428,21 @@ class ChatActivity : Activity() {
                 ).show()
             }
 
-            val response = aiResponse?.takeIf { it.isNotBlank() }
-                ?: ConversationEngine.generateResponse(
+            val generatedResponse = aiResponse?.takeIf { it.isNotBlank() }
+            val response = if (
+                generatedResponse == null || isEchoOfVisitor(text, generatedResponse)
+            ) {
+                // Modelos pequenos podem copiar a fala do visitante.
+                // Nesse caso, usamos a resposta contextual local em vez de mostrar o eco.
+                ConversationEngine.generateResponse(
                     character = character,
                     situation = situation,
                     playerMessage = text,
                     messageCount = messages.size
                 )
+            } else {
+                generatedResponse
+            }
 
             updateReactionDisplay()
             removeTypingIndicator()
@@ -450,6 +458,37 @@ class ChatActivity : Activity() {
             sendButton.isEnabled = true
             sendButton.alpha = 1f
         }
+    }
+
+    private fun isEchoOfVisitor(visitorMessage: String, modelResponse: String): Boolean {
+        fun normalizeForComparison(value: String): String {
+            return java.text.Normalizer.normalize(
+                value.lowercase(Locale.ROOT),
+                java.text.Normalizer.Form.NFD
+            )
+                .replace(Regex("\\p{Mn}+"), "")
+                .replace(Regex("[^a-z0-9\\s]"), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+        }
+
+        val visitor = normalizeForComparison(visitorMessage)
+        val response = normalizeForComparison(modelResponse)
+
+        if (visitor.isBlank() || response.isBlank()) return false
+        if (response == visitor || response.contains(visitor) || visitor.contains(response)) {
+            return true
+        }
+
+        val visitorWords = visitor.split(" ").filter { it.length > 3 }.toSet()
+        val responseWords = response.split(" ").filter { it.length > 3 }.toSet()
+        if (visitorWords.isEmpty() || responseWords.isEmpty()) return false
+
+        val overlap = visitorWords.intersect(responseWords).size
+        val union = visitorWords.union(responseWords).size
+        val similarity = overlap.toDouble() / union.toDouble()
+
+        return similarity >= 0.72
     }
 
     override fun onDestroy() {
