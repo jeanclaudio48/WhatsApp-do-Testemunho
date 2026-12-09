@@ -6,7 +6,6 @@ on:
     branches:
       - main
       - integrar-litert-lm-lfm25
-      - integrar-litert-lm-lfm25
 
 permissions:
   contents: read
