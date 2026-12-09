@@ -20,7 +20,6 @@ object LocalAiModelStore {
         val sizeBytes: Long
     ) {
         val sizeMb: Long get() = sizeBytes / (1024L * 1024L)
-        val isSelected: Boolean get() = false
     }
 
     private fun modelDirectory(context: Context): File =
