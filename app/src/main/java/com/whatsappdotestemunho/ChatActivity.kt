@@ -1,6 +1,7 @@
 package com.whatsappdotestemunho
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
@@ -9,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -45,6 +47,13 @@ class ChatActivity : Activity() {
     private val messages = mutableListOf<ChatMessage>()
     private var responsePending = false
 
+    private val wideScreen: Boolean
+        get() = resources.configuration.smallestScreenWidthDp >= 600
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -65,8 +74,9 @@ class ChatActivity : Activity() {
 
         window.statusBarColor = darkGreen
         window.navigationBarColor = Color.rgb(245, 245, 245)
+
         window.setSoftInputMode(
-            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
 
         createScreen()
@@ -80,112 +90,168 @@ class ChatActivity : Activity() {
             setBackgroundColor(chatBackground)
         }
 
-        // Cabeçalho
+        // CABEÇALHO
+
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(12, 10, 10, 10)
+            setPadding(
+                dp(12),
+                dp(8),
+                dp(10),
+                dp(8)
+            )
             setBackgroundColor(green)
+            minimumHeight = dp(if (wideScreen) 76 else 62)
         }
 
         val backButton = TextView(this).apply {
             text = "‹"
-            textSize = 34f
+            textSize = if (wideScreen) 42f else 36f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isFocusable = true
-            setPadding(6, 0, 12, 0)
-            setOnClickListener { finish() }
+            isClickable = true
+            contentDescription = "Voltar"
+            setPadding(dp(8), 0, dp(14), 0)
+            setOnClickListener {
+                finish()
+            }
         }
 
-        header.addView(backButton)
+        header.addView(
+            backButton,
+            LinearLayout.LayoutParams(
+                dp(42),
+                -1
+            )
+        )
 
         val avatar = TextView(this).apply {
             text = character.avatar
-            textSize = 27f
+            textSize = if (wideScreen) 32f else 27f
             gravity = Gravity.CENTER
             background = circleBackground(Color.WHITE)
         }
 
         header.addView(
             avatar,
-            LinearLayout.LayoutParams(46, 46)
+            LinearLayout.LayoutParams(
+                dp(if (wideScreen) 54 else 46),
+                dp(if (wideScreen) 54 else 46)
+            )
         )
 
         val nameArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 0, 0, 0)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0)
         }
 
         nameArea.addView(TextView(this).apply {
             text = character.name
-            textSize = 17f
+            textSize = if (wideScreen) 20f else 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
+            maxLines = 1
         })
 
         nameArea.addView(TextView(this).apply {
             text = "online"
-            textSize = 12f
+            textSize = if (wideScreen) 14f else 12f
             setTextColor(Color.rgb(220, 240, 230))
         })
 
         header.addView(
             nameArea,
-            LinearLayout.LayoutParams(0, -2, 1f)
+            LinearLayout.LayoutParams(0, -1, 1f)
         )
 
         finishButton = TextView(this).apply {
             text = "⋮"
-            textSize = 30f
+            textSize = if (wideScreen) 36f else 30f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             isFocusable = true
             isClickable = true
-            setPadding(12, 4, 12, 4)
+            contentDescription = "Opções da conversa"
+            setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener {
                 showChatMenu()
             }
         }
 
-        header.addView(finishButton)
+        header.addView(
+            finishButton,
+            LinearLayout.LayoutParams(
+                dp(48),
+                -1
+            )
+        )
+
         root.addView(header)
 
-        // Identificação da situação
+        // IDENTIFICAÇÃO DA SITUAÇÃO
+
         val situationLabel = TextView(this).apply {
-            text = "  ${situation.title}  "
-            textSize = 12f
+            text = situation.title
+            textSize = if (wideScreen) 15f else 12f
             setTextColor(Color.rgb(95, 85, 65))
             gravity = Gravity.CENTER
-            setPadding(8, 9, 8, 9)
+            maxLines = 2
+            setPadding(
+                dp(14),
+                dp(8),
+                dp(14),
+                dp(8)
+            )
             background = roundedBackground(
                 Color.rgb(250, 242, 218),
-                18
+                dp(18)
             )
         }
 
         val situationArea = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            setPadding(8, 8, 8, 4)
+            setPadding(
+                dp(10),
+                dp(8),
+                dp(10),
+                dp(6)
+            )
             setBackgroundColor(chatBackground)
         }
 
         situationArea.addView(situationLabel)
+
         root.addView(situationArea)
 
-        // Área de mensagens
+        // ÁREA DE MENSAGENS
+
         scrollView = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(chatBackground)
             overScrollMode = View.OVER_SCROLL_NEVER
+            clipToPadding = false
         }
 
         messagesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 14, 12, 14)
+            setPadding(
+                dp(if (wideScreen) 24 else 12),
+                dp(14),
+                dp(if (wideScreen) 24 else 12),
+                dp(14)
+            )
         }
 
-        scrollView.addView(messagesContainer)
+        scrollView.addView(
+            messagesContainer,
+            ScrollView.LayoutParams(
+                -1,
+                -2
+            )
+        )
 
         root.addView(
             scrollView,
@@ -196,67 +262,117 @@ class ChatActivity : Activity() {
             )
         )
 
-        // Área de digitação
+        // ÁREA DE DIGITAÇÃO
+
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 9, 8, 9)
+            setPadding(
+                dp(if (wideScreen) 14 else 8),
+                dp(9),
+                dp(if (wideScreen) 14 else 8),
+                dp(9)
+            )
             setBackgroundColor(Color.rgb(245, 245, 245))
         }
 
         val inputArea = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedBackground(Color.WHITE, 28)
-            setPadding(14, 0, 10, 0)
+            background = roundedBackground(
+                Color.WHITE,
+                dp(28)
+            )
+            setPadding(
+                dp(14),
+                dp(2),
+                dp(10),
+                dp(2)
+            )
+            minimumHeight = dp(if (wideScreen) 60 else 50)
         }
 
         val smile = TextView(this).apply {
             text = "☺"
-            textSize = 25f
+            textSize = if (wideScreen) 29f else 25f
             setTextColor(Color.rgb(130, 140, 135))
             gravity = Gravity.CENTER
         }
 
-        inputArea.addView(smile)
+        inputArea.addView(
+            smile,
+            LinearLayout.LayoutParams(
+                dp(30),
+                -2
+            )
+        )
 
         messageInput = EditText(this).apply {
             hint = "Mensagem"
-            textSize = 16f
+            textSize = if (wideScreen) 18f else 16f
             setTextColor(dark)
             setHintTextColor(Color.rgb(145, 150, 145))
             setSingleLine(false)
             maxLines = 4
+            minLines = 1
             imeOptions = EditorInfo.IME_ACTION_SEND
-            setPadding(10, 10, 10, 10)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            setPadding(
+                dp(10),
+                dp(10),
+                dp(10),
+                dp(10)
+            )
             background = null
         }
 
         inputArea.addView(
             messageInput,
-            LinearLayout.LayoutParams(0, -2, 1f)
+            LinearLayout.LayoutParams(
+                0,
+                -2,
+                1f
+            )
         )
 
         composer.addView(
             inputArea,
-            LinearLayout.LayoutParams(0, -2, 1f)
+            LinearLayout.LayoutParams(
+                0,
+                -2,
+                1f
+            )
         )
 
         sendButton = TextView(this).apply {
             text = "➤"
-            textSize = 22f
+            textSize = if (wideScreen) 27f else 22f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = circleBackground(green)
             isFocusable = true
             isClickable = true
-            setOnClickListener { sendMessage() }
+            contentDescription = "Enviar mensagem"
+            setOnClickListener {
+                sendMessage()
+            }
         }
 
-        val sendParams = LinearLayout.LayoutParams(52, 52)
-        sendParams.marginStart = 8
+        val sendSize = dp(if (wideScreen) 60 else 50)
 
-        composer.addView(sendButton, sendParams)
+        val sendParams = LinearLayout.LayoutParams(
+            sendSize,
+            sendSize
+        ).apply {
+            marginStart = dp(8)
+        }
+
+        composer.addView(
+            sendButton,
+            sendParams
+        )
 
         root.addView(composer)
 
@@ -315,6 +431,7 @@ class ChatActivity : Activity() {
         )
 
         messageInput.text.clear()
+
         responsePending = true
         messageInput.isEnabled = false
         sendButton.isEnabled = false
@@ -354,7 +471,7 @@ class ChatActivity : Activity() {
             "Voltar"
         )
 
-        android.app.AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setItems(options) { _, which ->
                 if (which == 0) {
                     finishConversation()
@@ -424,49 +541,73 @@ class ChatActivity : Activity() {
 
         val bubble = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 9, 12, 7)
+            setPadding(
+                dp(12),
+                dp(9),
+                dp(12),
+                dp(7)
+            )
             background = roundedBackground(
                 if (isPlayer) sentColor else receivedColor,
-                12
+                dp(12)
             )
         }
 
         val messageText = TextView(this).apply {
             text = message.text
-            textSize = 16f
+            textSize = if (wideScreen) 18f else 16f
             setTextColor(dark)
-            setLineSpacing(2f, 1f)
+            setLineSpacing(dp(2).toFloat(), 1f)
+            includeFontPadding = true
         }
 
         bubble.addView(messageText)
 
         val timeView = TextView(this).apply {
             text = message.time + if (isPlayer) "  ✓✓" else ""
-            textSize = 10f
+            textSize = if (wideScreen) 12f else 10f
             setTextColor(Color.rgb(110, 120, 115))
             gravity = Gravity.END
-            setPadding(0, 4, 0, 0)
+            setPadding(0, dp(4), 0, 0)
         }
 
         bubble.addView(timeView)
 
         val wrapper = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = if (isPlayer) Gravity.END else Gravity.START
+            gravity = if (isPlayer) {
+                Gravity.END
+            } else {
+                Gravity.START
+            }
         }
+
+        val screenWidth = resources.displayMetrics.widthPixels
+        val bubbleRatio = if (wideScreen) 0.68f else 0.82f
+
+        val bubbleWidth = (
+            screenWidth * bubbleRatio
+        ).toInt()
 
         wrapper.addView(
             bubble,
             LinearLayout.LayoutParams(
-                (resources.displayMetrics.widthPixels * 0.78f).toInt(),
+                bubbleWidth,
                 -2
             )
         )
 
-        val params = LinearLayout.LayoutParams(-1, -2)
-        params.bottomMargin = 9
+        val params = LinearLayout.LayoutParams(
+            -1,
+            -2
+        ).apply {
+            bottomMargin = dp(9)
+        }
 
-        messagesContainer.addView(wrapper, params)
+        messagesContainer.addView(
+            wrapper,
+            params
+        )
 
         scrollView.post {
             scrollView.fullScroll(View.FOCUS_DOWN)
