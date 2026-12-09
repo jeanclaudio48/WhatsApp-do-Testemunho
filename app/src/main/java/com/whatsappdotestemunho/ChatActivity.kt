@@ -44,6 +44,7 @@ class ChatActivity : Activity() {
 
     private lateinit var characterNameView: TextView
     private lateinit var reactionView: TextView
+    private lateinit var characterAvatarView: TextView
 
     private lateinit var character: Character
     private lateinit var situation: Situation
@@ -121,15 +122,16 @@ class ChatActivity : Activity() {
             LinearLayout.LayoutParams(dp(42), -1)
         )
 
-        val avatar = TextView(this).apply {
+        characterAvatarView = TextView(this).apply {
             text = character.avatar
             textSize = if (wideScreen) 32f else 27f
             gravity = Gravity.CENTER
             background = circleBackground(Color.WHITE)
+            contentDescription = "Expressão de ${character.name}"
         }
 
         header.addView(
-            avatar,
+            characterAvatarView,
             LinearLayout.LayoutParams(
                 dp(if (wideScreen) 54 else 46),
                 dp(if (wideScreen) 54 else 46)
@@ -364,6 +366,23 @@ class ChatActivity : Activity() {
 
         reactionView.text =
             "${reaction.emoji} ${reaction.expression}"
+
+        // Atualiza a expressão visual do avatar.
+        characterAvatarView.animate().cancel()
+
+        characterAvatarView.animate()
+            .alpha(0.3f)
+            .setDuration(120)
+            .withEndAction {
+
+                characterAvatarView.text = reaction.emoji
+
+                characterAvatarView.animate()
+                    .alpha(1f)
+                    .setDuration(180)
+                    .start()
+            }
+            .start()
     }
 
     private fun sendMessage() {
