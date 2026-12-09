@@ -55,8 +55,8 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
                         engine = newEngine
                         conversation = newConversation
                     }
-                    answer = conversation?.sendMessage(prompt, maxOutputToken = 160)
-                        ?.toString()?.trim()?.takeIf { it.isNotBlank() }
+                    answer = conversation?.sendMessage(prompt)
+                        ?.text?.trim()?.takeIf { it.isNotBlank() }
                 }
             } catch (_: Throwable) {
                 answer = null
