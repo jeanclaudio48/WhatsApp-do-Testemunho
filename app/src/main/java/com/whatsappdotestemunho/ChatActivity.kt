@@ -2,6 +2,7 @@ package com.whatsappdotestemunho
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -69,6 +70,7 @@ class ChatActivity : Activity() {
     }
 
     private fun createScreen() {
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(chatBackground)
@@ -119,16 +121,21 @@ class ChatActivity : Activity() {
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        val back = TextView(this).apply {
-            text = "‹"
-            textSize = 32f
+        val finishButton = TextView(this).apply {
+            text = "Encerrar"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
+            setPadding(12, 12, 12, 12)
             isFocusable = true
-            setOnClickListener { finish() }
+            isClickable = true
+            setOnClickListener {
+                finishConversation()
+            }
         }
 
-        header.addView(back)
+        header.addView(finishButton)
 
         root.addView(header)
 
@@ -193,13 +200,12 @@ class ChatActivity : Activity() {
             setTextColor(Color.WHITE)
             background = roundedBackground(green, 28)
             isFocusable = true
-            setOnClickListener { sendMessage() }
+            setOnClickListener {
+                sendMessage()
+            }
         }
 
-        val buttonParams = LinearLayout.LayoutParams(
-            -2,
-            48
-        )
+        val buttonParams = LinearLayout.LayoutParams(-2, 48)
         buttonParams.marginStart = 8
 
         composer.addView(sendButton, buttonParams)
@@ -207,12 +213,16 @@ class ChatActivity : Activity() {
         root.addView(composer)
 
         messageInput.setOnEditorActionListener { _, actionId, event ->
+
             val sendByEnter =
                 event?.keyCode == KeyEvent.KEYCODE_ENTER &&
                 event.action == KeyEvent.ACTION_DOWN &&
                 !event.isShiftPressed
 
-            if (actionId == EditorInfo.IME_ACTION_SEND || sendByEnter) {
+            if (
+                actionId == EditorInfo.IME_ACTION_SEND ||
+                sendByEnter
+            ) {
                 sendMessage()
                 true
             } else {
@@ -234,6 +244,7 @@ class ChatActivity : Activity() {
     }
 
     private fun sendMessage() {
+
         val text = messageInput.text.toString().trim()
 
         if (text.isBlank()) {
@@ -262,7 +273,10 @@ class ChatActivity : Activity() {
             messageCount = messages.size
         )
 
+        messageInput.isEnabled = false
+
         messageInput.postDelayed({
+
             addMessage(
                 ChatMessage(
                     text = response,
@@ -270,10 +284,58 @@ class ChatActivity : Activity() {
                     time = currentTime()
                 )
             )
+
+            messageInput.isEnabled = true
+
         }, 600)
     }
 
+    private fun finishConversation() {
+
+        val playerMessages = messages.filter {
+            it.sender == MessageSender.PLAYER
+        }
+
+        if (playerMessages.isEmpty()) {
+            Toast.makeText(
+                this,
+                "Envie pelo menos uma mensagem antes de encerrar.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val evaluationIntent = Intent(
+            this,
+            EvaluationActivity::class.java
+        ).apply {
+
+            putStringArrayListExtra(
+                EvaluationActivity.EXTRA_MESSAGES,
+                ArrayList(messages.map { it.text })
+            )
+
+            putStringArrayListExtra(
+                EvaluationActivity.EXTRA_SENDERS,
+                ArrayList(messages.map { it.sender.name })
+            )
+
+            putStringArrayListExtra(
+                EvaluationActivity.EXTRA_TIMES,
+                ArrayList(messages.map { it.time })
+            )
+
+            putExtra(
+                EvaluationActivity.EXTRA_SITUATION_ID,
+                situation.id
+            )
+        }
+
+        startActivity(evaluationIntent)
+    }
+
     private fun addMessage(message: ChatMessage) {
+
         messages.add(message)
 
         val isPlayer = message.sender == MessageSender.PLAYER
@@ -297,7 +359,7 @@ class ChatActivity : Activity() {
         bubble.addView(messageText)
 
         val timeView = TextView(this).apply {
-            this.text = message.time + if (isPlayer) "  ✓✓" else ""
+            text = message.time + if (isPlayer) "  ✓✓" else ""
             textSize = 10f
             setTextColor(Color.rgb(110, 120, 115))
             gravity = Gravity.END
