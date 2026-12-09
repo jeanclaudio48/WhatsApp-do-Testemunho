@@ -5,6 +5,12 @@ import java.util.Locale
 
 object ConversationEngine {
 
+    data class CharacterReaction(
+        val emotion: String,
+        val emoji: String,
+        val expression: String
+    )
+
     private data class ResponseRule(
         val id: String,
         val keywords: List<String>,
@@ -24,6 +30,9 @@ object ConversationEngine {
     private val recentResponses =
         mutableMapOf<String, MutableList<String>>()
 
+    private val currentReactions =
+        mutableMapOf<String, CharacterReaction>()
+
     private fun sessionKey(
         character: Character,
         situation: Situation
@@ -33,8 +42,111 @@ object ConversationEngine {
         character: Character,
         situation: Situation
     ) {
-        memories[sessionKey(character, situation)] =
-            ConversationMemory()
+        val key = sessionKey(character, situation)
+
+        memories[key] = ConversationMemory()
+
+        currentReactions[key] = CharacterReaction(
+            emotion = "neutral",
+            emoji = "😐",
+            expression = "Está ouvindo você"
+        )
+    }
+
+    fun getCurrentReaction(
+        character: Character,
+        situation: Situation
+    ): CharacterReaction {
+        return currentReactions[sessionKey(character, situation)]
+            ?: CharacterReaction(
+                emotion = "neutral",
+                emoji = "😐",
+                expression = "Está ouvindo você"
+            )
+    }
+
+    private fun updateReaction(
+        character: Character,
+        situation: Situation,
+        message: String
+    ) {
+        val text = normalize(message)
+
+        val reaction = when {
+            listOf(
+                "obrigado", "obrigada", "agradeco",
+                "fico feliz", "que bom", "com carinho",
+                "me ajudou", "agradecer"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "gratidao",
+                    "❤️",
+                    "Está se sentindo acolhido"
+                )
+
+            listOf(
+                "triste", "sofrimento", "dor", "morreu",
+                "morte", "luto", "saudade", "perdi alguem"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "tristeza",
+                    "😢",
+                    "Está emocionado com o assunto"
+                )
+
+            listOf(
+                "preocupado", "ansiedade", "medo",
+                "violencia", "problema", "dificuldade",
+                "inseguranca"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "preocupacao",
+                    "😟",
+                    "Está preocupado"
+                )
+
+            listOf(
+                "nao acredito", "nao concordo",
+                "tenho duvida", "nao entendo",
+                "nao faz sentido", "discordo"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "duvida",
+                    "🤔",
+                    "Está refletindo sobre o assunto"
+                )
+
+            listOf(
+                "interessante", "como assim", "por que",
+                "como funciona", "gostaria de saber",
+                "me explique", "quero entender"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "curiosidade",
+                    "🧐",
+                    "Está curioso"
+                )
+
+            listOf(
+                "incrivel", "maravilhoso", "excelente",
+                "muito bom", "que legal", "esperanca",
+                "futuro melhor"
+            ).any { text.contains(it) } ->
+                CharacterReaction(
+                    "alegria",
+                    "😊",
+                    "Está demonstrando alegria"
+                )
+
+            else ->
+                CharacterReaction(
+                    "atencao",
+                    "🙂",
+                    "Está prestando atenção"
+                )
+        }
+
+        currentReactions[sessionKey(character, situation)] = reaction
     }
 
     private val empathyRules = listOf(
@@ -187,6 +299,12 @@ object ConversationEngine {
         }
 
         val key = sessionKey(character, situation)
+
+        updateReaction(
+            character,
+            situation,
+            playerMessage
+        )
 
         val memory = memories.getOrPut(key) {
             ConversationMemory()
@@ -370,12 +488,7 @@ object ConversationEngine {
             "context-${situation.id}",
             personalized,
             memory.recentCharacterResponses
-        ).also {
-            memory.lastIntent = "context"
-        }.let {
-            // A resposta é registrada pelo método principal.
-            it
-        }
+        )
     }
 
     private fun personalizeResponses(
