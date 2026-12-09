@@ -26,7 +26,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {\n        compilerOptions {\n            jvmTarget.set(JvmTarget.JVM_17)\n        }\n    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
 }
 
 dependencies {
