@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.text.InputType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,7 +46,9 @@ class ChatActivity : Activity() {
     private lateinit var situation: Situation
 
     private val messages = mutableListOf<ChatMessage>()
+
     private var responsePending = false
+    private var typingRow: View? = null
 
     private val wideScreen: Boolean
         get() = resources.configuration.smallestScreenWidthDp >= 600
@@ -176,7 +179,7 @@ class ChatActivity : Activity() {
 
         root.addView(header)
 
-        // IDENTIFICAÇÃO DA SITUAÇÃO
+        // SITUAÇÃO
 
         val situationLabel = TextView(this).apply {
             text = situation.title
@@ -200,7 +203,7 @@ class ChatActivity : Activity() {
         situationArea.addView(situationLabel)
         root.addView(situationArea)
 
-        // ÁREA DE MENSAGENS
+        // MENSAGENS
 
         scrollView = ScrollView(this).apply {
             isFillViewport = true
@@ -229,7 +232,7 @@ class ChatActivity : Activity() {
             LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
-        // ÁREA DE DIGITAÇÃO
+        // CAMPO DE DIGITAÇÃO
 
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -272,9 +275,9 @@ class ChatActivity : Activity() {
             maxLines = 4
             minLines = 1
             imeOptions = EditorInfo.IME_ACTION_SEND
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = null
         }
@@ -344,6 +347,8 @@ class ChatActivity : Activity() {
         )
     }
 
+    // ENVIO DE MENSAGEM
+
     private fun sendMessage() {
 
         if (responsePending) return
@@ -374,6 +379,10 @@ class ChatActivity : Activity() {
         sendButton.isEnabled = false
         sendButton.alpha = 0.5f
 
+        // MOSTRA O INDICADOR DE DIGITAÇÃO
+
+        showTypingIndicator()
+
         val response = ConversationEngine.generateResponse(
             character = character,
             situation = situation,
@@ -384,6 +393,12 @@ class ChatActivity : Activity() {
         messageInput.postDelayed({
 
             if (isFinishing || isDestroyed) return@postDelayed
+
+            // REMOVE O INDICADOR
+
+            removeTypingIndicator()
+
+            // MOSTRA A RESPOSTA
 
             addMessage(
                 ChatMessage(
@@ -401,6 +416,73 @@ class ChatActivity : Activity() {
         }, 700)
     }
 
+    // INDICADOR "DIGITANDO..."
+
+    private fun showTypingIndicator() {
+
+        removeTypingIndicator()
+
+        val bubble = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(
+                dp(15),
+                dp(10),
+                dp(15),
+                dp(10)
+            )
+            background = roundedBackground(
+                receivedColor,
+                dp(12)
+            )
+        }
+
+        val typingText = TextView(this).apply {
+            text = "digitando..."
+            textSize = if (wideScreen) 16f else 14f
+            setTextColor(Color.rgb(110, 120, 115))
+            typeface = Typeface.create(
+                Typeface.DEFAULT,
+                Typeface.ITALIC
+            )
+        }
+
+        bubble.addView(typingText)
+
+        val wrapper = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.START
+        }
+
+        wrapper.addView(
+            bubble,
+            LinearLayout.LayoutParams(
+                dp(125),
+                -2
+            )
+        )
+
+        val params = LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(9)
+        }
+
+        messagesContainer.addView(wrapper, params)
+
+        typingRow = wrapper
+
+        scrollToBottom()
+    }
+
+    private fun removeTypingIndicator() {
+        typingRow?.let { row ->
+            messagesContainer.removeView(row)
+        }
+
+        typingRow = null
+    }
+
+    // MENU DA CONVERSA
+
     private fun showChatMenu() {
 
         val options = arrayOf(
@@ -416,6 +498,8 @@ class ChatActivity : Activity() {
             }
             .show()
     }
+
+    // AVALIAÇÃO
 
     private fun finishConversation() {
 
@@ -469,6 +553,8 @@ class ChatActivity : Activity() {
 
         startActivity(evaluationIntent)
     }
+
+    // ADICIONAR MENSAGEM
 
     private fun addMessage(message: ChatMessage) {
 
@@ -525,6 +611,10 @@ class ChatActivity : Activity() {
 
         messagesContainer.addView(wrapper, params)
 
+        scrollToBottom()
+    }
+
+    private fun scrollToBottom() {
         scrollView.post {
             scrollView.fullScroll(View.FOCUS_DOWN)
         }
