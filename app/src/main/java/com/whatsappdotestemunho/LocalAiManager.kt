@@ -30,38 +30,56 @@ class LocalAiManager(context: Context, private val systemInstruction: String) {
     @Volatile private var conversation: Conversation? = null
     @Volatile private var closed = false
 
-    fun generateResponse(prompt: String, callback: (String?) -> Unit) {
+    fun generateResponse(prompt: String, callback: (String?, String?) -> Unit) {
         if (closed) {
-            mainHandler.post { callback(null) }
+            mainHandler.post { callback(null, "O mecanismo de IA local foi encerrado.") }
             return
         }
         worker.execute {
             var answer: String? = null
+            var errorMessage: String? = null
             try {
-                if (isModelInstalled(appContext)) {
-                    if (engine == null || conversation == null) {
-                        val newEngine = Engine(
-                            EngineConfig(
-                                modelPath = modelFile(appContext).absolutePath,
-                                backend = Backend.CPU(),
-                                cacheDir = appContext.cacheDir.absolutePath,
-                                maxNumTokens = 2048
-                            )
-                        )
-                        newEngine.initialize()
-                        val newConversation = newEngine.createConversation(
-                            ConversationConfig(systemInstruction = Contents.of(systemInstruction))
-                        )
-                        engine = newEngine
-                        conversation = newConversation
-                    }
-                    answer = conversation?.sendMessage(prompt)
-                        ?.toString()?.trim()?.takeIf { it.isNotBlank() }
+                val model = modelFile(appContext)
+                if (!model.exists()) {
+                    throw IllegalStateException("Modelo não encontrado no armazenamento interno do aplicativo.")
                 }
-            } catch (_: Throwable) {
-                answer = null
+                if (model.length() <= 300L * 1024L * 1024L) {
+                    throw IllegalStateException("Arquivo do modelo incompleto (${model.length() / (1024 * 1024)} MB).")
+                }
+
+                if (engine == null || conversation == null) {
+                    val newEngine = Engine(
+                        EngineConfig(
+                            modelPath = model.absolutePath,
+                            backend = Backend.CPU(),
+                            cacheDir = appContext.cacheDir.absolutePath,
+                            maxNumTokens = 2048
+                        )
+                    )
+                    newEngine.initialize()
+                    val newConversation = newEngine.createConversation(
+                        ConversationConfig(systemInstruction = Contents.of(systemInstruction))
+                    )
+                    engine = newEngine
+                    conversation = newConversation
+                }
+
+                val message = conversation!!.sendMessage(prompt)
+                answer = message.toString().trim()
+                if (answer.isNullOrBlank()) {
+                    throw IllegalStateException("O modelo foi executado, mas não retornou texto.")
+                }
+            } catch (error: Throwable) {
+                errorMessage = "${error.javaClass.simpleName}: ${error.message ?: "sem detalhes"}"
+                    .take(350)
+                try { conversation?.close() } catch (_: Throwable) {}
+                try { engine?.close() } catch (_: Throwable) {}
+                conversation = null
+                engine = null
             }
-            mainHandler.post { if (!closed) callback(answer) }
+            mainHandler.post {
+                if (!closed) callback(answer, errorMessage)
+            }
         }
     }
 
