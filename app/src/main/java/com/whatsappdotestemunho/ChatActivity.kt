@@ -95,12 +95,7 @@ class ChatActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(
-                dp(12),
-                dp(8),
-                dp(10),
-                dp(8)
-            )
+            setPadding(dp(12), dp(8), dp(10), dp(8))
             setBackgroundColor(green)
             minimumHeight = dp(if (wideScreen) 76 else 62)
         }
@@ -114,17 +109,12 @@ class ChatActivity : Activity() {
             isClickable = true
             contentDescription = "Voltar"
             setPadding(dp(8), 0, dp(14), 0)
-            setOnClickListener {
-                finish()
-            }
+            setOnClickListener { finish() }
         }
 
         header.addView(
             backButton,
-            LinearLayout.LayoutParams(
-                dp(42),
-                -1
-            )
+            LinearLayout.LayoutParams(dp(42), -1)
         )
 
         val avatar = TextView(this).apply {
@@ -176,17 +166,12 @@ class ChatActivity : Activity() {
             isClickable = true
             contentDescription = "Opções da conversa"
             setPadding(dp(12), dp(4), dp(12), dp(4))
-            setOnClickListener {
-                showChatMenu()
-            }
+            setOnClickListener { showChatMenu() }
         }
 
         header.addView(
             finishButton,
-            LinearLayout.LayoutParams(
-                dp(48),
-                -1
-            )
+            LinearLayout.LayoutParams(dp(48), -1)
         )
 
         root.addView(header)
@@ -199,12 +184,7 @@ class ChatActivity : Activity() {
             setTextColor(Color.rgb(95, 85, 65))
             gravity = Gravity.CENTER
             maxLines = 2
-            setPadding(
-                dp(14),
-                dp(8),
-                dp(14),
-                dp(8)
-            )
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             background = roundedBackground(
                 Color.rgb(250, 242, 218),
                 dp(18)
@@ -213,17 +193,11 @@ class ChatActivity : Activity() {
 
         val situationArea = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            setPadding(
-                dp(10),
-                dp(8),
-                dp(10),
-                dp(6)
-            )
+            setPadding(dp(10), dp(8), dp(10), dp(6))
             setBackgroundColor(chatBackground)
         }
 
         situationArea.addView(situationLabel)
-
         root.addView(situationArea)
 
         // ÁREA DE MENSAGENS
@@ -247,19 +221,12 @@ class ChatActivity : Activity() {
 
         scrollView.addView(
             messagesContainer,
-            ScrollView.LayoutParams(
-                -1,
-                -2
-            )
+            LinearLayout.LayoutParams(-1, -2)
         )
 
         root.addView(
             scrollView,
-            LinearLayout.LayoutParams(
-                -1,
-                0,
-                1f
-            )
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
         // ÁREA DE DIGITAÇÃO
@@ -279,16 +246,8 @@ class ChatActivity : Activity() {
         val inputArea = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedBackground(
-                Color.WHITE,
-                dp(28)
-            )
-            setPadding(
-                dp(14),
-                dp(2),
-                dp(10),
-                dp(2)
-            )
+            background = roundedBackground(Color.WHITE, dp(28))
+            setPadding(dp(14), dp(2), dp(10), dp(2))
             minimumHeight = dp(if (wideScreen) 60 else 50)
         }
 
@@ -301,10 +260,7 @@ class ChatActivity : Activity() {
 
         inputArea.addView(
             smile,
-            LinearLayout.LayoutParams(
-                dp(30),
-                -2
-            )
+            LinearLayout.LayoutParams(dp(30), -2)
         )
 
         messageInput = EditText(this).apply {
@@ -319,31 +275,18 @@ class ChatActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            setPadding(
-                dp(10),
-                dp(10),
-                dp(10),
-                dp(10)
-            )
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = null
         }
 
         inputArea.addView(
             messageInput,
-            LinearLayout.LayoutParams(
-                0,
-                -2,
-                1f
-            )
+            LinearLayout.LayoutParams(0, -2, 1f)
         )
 
         composer.addView(
             inputArea,
-            LinearLayout.LayoutParams(
-                0,
-                -2,
-                1f
-            )
+            LinearLayout.LayoutParams(0, -2, 1f)
         )
 
         sendButton = TextView(this).apply {
@@ -355,9 +298,7 @@ class ChatActivity : Activity() {
             isFocusable = true
             isClickable = true
             contentDescription = "Enviar mensagem"
-            setOnClickListener {
-                sendMessage()
-            }
+            setOnClickListener { sendMessage() }
         }
 
         val sendSize = dp(if (wideScreen) 60 else 50)
@@ -369,11 +310,7 @@ class ChatActivity : Activity() {
             marginStart = dp(8)
         }
 
-        composer.addView(
-            sendButton,
-            sendParams
-        )
-
+        composer.addView(sendButton, sendParams)
         root.addView(composer)
 
         messageInput.setOnEditorActionListener { _, actionId, event ->
@@ -541,12 +478,7 @@ class ChatActivity : Activity() {
 
         val bubble = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(
-                dp(12),
-                dp(9),
-                dp(12),
-                dp(7)
-            )
+            setPadding(dp(12), dp(9), dp(12), dp(7))
             background = roundedBackground(
                 if (isPlayer) sentColor else receivedColor,
                 dp(12)
@@ -575,39 +507,23 @@ class ChatActivity : Activity() {
 
         val wrapper = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = if (isPlayer) {
-                Gravity.END
-            } else {
-                Gravity.START
-            }
+            gravity = if (isPlayer) Gravity.END else Gravity.START
         }
 
         val screenWidth = resources.displayMetrics.widthPixels
         val bubbleRatio = if (wideScreen) 0.68f else 0.82f
-
-        val bubbleWidth = (
-            screenWidth * bubbleRatio
-        ).toInt()
+        val bubbleWidth = (screenWidth * bubbleRatio).toInt()
 
         wrapper.addView(
             bubble,
-            LinearLayout.LayoutParams(
-                bubbleWidth,
-                -2
-            )
+            LinearLayout.LayoutParams(bubbleWidth, -2)
         )
 
-        val params = LinearLayout.LayoutParams(
-            -1,
-            -2
-        ).apply {
+        val params = LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(9)
         }
 
-        messagesContainer.addView(
-            wrapper,
-            params
-        )
+        messagesContainer.addView(wrapper, params)
 
         scrollView.post {
             scrollView.fullScroll(View.FOCUS_DOWN)
