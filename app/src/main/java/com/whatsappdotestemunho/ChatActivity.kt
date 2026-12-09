@@ -42,6 +42,9 @@ class ChatActivity : Activity() {
     private lateinit var sendButton: TextView
     private lateinit var finishButton: TextView
 
+    private lateinit var characterNameView: TextView
+    private lateinit var reactionView: TextView
+
     private lateinit var character: Character
     private lateinit var situation: Situation
 
@@ -139,19 +142,24 @@ class ChatActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
 
-        nameArea.addView(TextView(this).apply {
+        characterNameView = TextView(this).apply {
             text = character.name
             textSize = if (wideScreen) 20f else 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             maxLines = 1
-        })
+        }
 
-        nameArea.addView(TextView(this).apply {
-            text = "online"
+        nameArea.addView(characterNameView)
+
+        reactionView = TextView(this).apply {
+            text = "😐 Está ouvindo você"
             textSize = if (wideScreen) 14f else 12f
             setTextColor(Color.rgb(220, 240, 230))
-        })
+            maxLines = 1
+        }
+
+        nameArea.addView(reactionView)
 
         header.addView(
             nameArea,
@@ -331,11 +339,12 @@ class ChatActivity : Activity() {
 
     private fun startConversation() {
 
-        // Inicia uma memória exclusiva para esta conversa.
         ConversationEngine.startConversation(
             character,
             situation
         )
+
+        updateReactionDisplay()
 
         addMessage(
             ChatMessage(
@@ -344,6 +353,17 @@ class ChatActivity : Activity() {
                 time = currentTime()
             )
         )
+    }
+
+    private fun updateReactionDisplay() {
+
+        val reaction = ConversationEngine.getCurrentReaction(
+            character,
+            situation
+        )
+
+        reactionView.text =
+            "${reaction.emoji} ${reaction.expression}"
     }
 
     private fun sendMessage() {
@@ -384,6 +404,8 @@ class ChatActivity : Activity() {
             playerMessage = text,
             messageCount = messages.size
         )
+
+        updateReactionDisplay()
 
         messageInput.postDelayed({
 
