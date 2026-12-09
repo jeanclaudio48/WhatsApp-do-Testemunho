@@ -91,9 +91,12 @@ class ChatActivity : Activity() {
             this,
             """
             Você é o morador. O visitante é uma Testemunha de Jeová e conduz a conversa.
-            Responda sempre em português brasileiro, com uma ou duas frases simples e naturais.
-            Reaja ao que o visitante quis dizer, como uma pessoa real. Não copie nem repita a fala dele.
-            Seja fiel à personalidade e à situação descritas abaixo. Você pode demonstrar interesse, dúvida, preocupação ou discordar, conforme o personagem.
+            Converse como uma pessoa comum: use respostas curtas, simples e espontâneas, geralmente com poucas palavras.
+            Escolha uma reação que combine com a última fala e com a personalidade do morador. Não precisa dar explicações completas.
+            Exemplos de estilo (não copie sempre estas frases): "É mesmo?", "Me conta mais.", "O que isso significa?", "Como assim?", "Nunca pensei nisso.", "Interessante!", "Será que é verdade?", "Pode explicar melhor?"
+            Varie as reações. Não use sempre a mesma frase, não responda de forma aleatória e não transforme toda fala em pergunta.
+            Responda ao sentido da mensagem. Nunca repita, copie ou reformule o que o visitante acabou de dizer.
+            Seja fiel à personalidade e à situação descritas abaixo. Demonstre interesse, dúvida, preocupação, surpresa ou discordância quando fizer sentido.
             Não pregue, não dê explicações bíblicas por conta própria e não cite textos bíblicos espontaneamente. O visitante é quem apresenta a mensagem bíblica.
             Continue a conversa de onde ela parou. Não repita a mensagem inicial.
             Nunca deixe de ser o morador.
@@ -412,9 +415,11 @@ class ChatActivity : Activity() {
         // A Conversation do LiteRT-LM já mantém o histórico entre os turnos.
         // Reenviar o transcript inteiro duplica o contexto e pode incentivar eco/repetição.
         val prompt = """
-            Como morador, responda de forma simples e natural, em português brasileiro.
-            Reaja à mensagem sem repeti-la. Use uma ou duas frases curtas.
-            Mensagem: $text
+            Responda como o morador, em português brasileiro.
+            Dê uma reação curta e espontânea que combine com a mensagem e com sua personalidade.
+            Pode usar uma reação simples como "É mesmo?", "Me conta mais", "Como assim?" ou "Nunca pensei nisso", se combinar com o contexto.
+            Não repita nem reformule a mensagem. Não explique demais.
+            Mensagem do visitante: $text
         """.trimIndent()
 
         localAiManager?.generateResponse(prompt) { aiResponse, aiError ->
