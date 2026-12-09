@@ -1,4 +1,3 @@
-
 package com.whatsappdotestemunho
 
 import android.app.Activity
@@ -257,18 +256,6 @@ class ChatActivity : Activity() {
             minimumHeight = dp(if (wideScreen) 60 else 50)
         }
 
-        val smile = TextView(this).apply {
-            text = "☺"
-            textSize = if (wideScreen) 29f else 25f
-            setTextColor(Color.rgb(130, 140, 135))
-            gravity = Gravity.CENTER
-        }
-
-        inputArea.addView(
-            smile,
-            LinearLayout.LayoutParams(dp(30), -2)
-        )
-
         messageInput = EditText(this).apply {
             hint = "Mensagem"
             textSize = if (wideScreen) 18f else 16f
@@ -359,30 +346,14 @@ class ChatActivity : Activity() {
     }
 
     private fun updateReactionDisplay() {
-
-        val reaction = ConversationEngine.getCurrentReaction(
-            character,
-            situation
-        )
-
-        reactionView.text =
-            "${reaction.emoji} ${reaction.expression}"
-
+        // Mantém o avatar original do personagem, sem alterações emocionais.
         characterAvatarView.animate().cancel()
+        characterAvatarView.alpha = 1f
+        characterAvatarView.text = character.avatar
+        characterAvatarView.contentDescription = "Avatar de ${character.name}"
 
-        characterAvatarView.animate()
-            .alpha(0.3f)
-            .setDuration(120)
-            .withEndAction {
-
-                characterAvatarView.text = reaction.emoji
-
-                characterAvatarView.animate()
-                    .alpha(1f)
-                    .setDuration(180)
-                    .start()
-            }
-            .start()
+        // Texto fixo, sem indicar mudanças de emoção.
+        reactionView.text = "Conversa em andamento"
     }
 
     private fun sendMessage() {
@@ -601,24 +572,6 @@ class ChatActivity : Activity() {
         }
 
         bubble.addView(messageText)
-
-        // Mostra a reação emocional nas mensagens do personagem.
-        if (!isPlayer) {
-
-            val reaction = ConversationEngine.getCurrentReaction(
-                character,
-                situation
-            )
-
-            val reactionText = TextView(this).apply {
-                text = "${reaction.emoji} ${reaction.expression}"
-                textSize = if (wideScreen) 14f else 12f
-                setTextColor(green)
-                setPadding(0, dp(7), 0, dp(2))
-            }
-
-            bubble.addView(reactionText)
-        }
 
         val timeView = TextView(this).apply {
             text = message.time + if (isPlayer) "  ✓✓" else ""
