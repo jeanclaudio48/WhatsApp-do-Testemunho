@@ -93,8 +93,6 @@ class ChatActivity : Activity() {
             setBackgroundColor(chatBackground)
         }
 
-        // CABEÇALHO
-
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -179,8 +177,6 @@ class ChatActivity : Activity() {
 
         root.addView(header)
 
-        // SITUAÇÃO
-
         val situationLabel = TextView(this).apply {
             text = situation.title
             textSize = if (wideScreen) 15f else 12f
@@ -202,8 +198,6 @@ class ChatActivity : Activity() {
 
         situationArea.addView(situationLabel)
         root.addView(situationArea)
-
-        // MENSAGENS
 
         scrollView = ScrollView(this).apply {
             isFillViewport = true
@@ -231,8 +225,6 @@ class ChatActivity : Activity() {
             scrollView,
             LinearLayout.LayoutParams(-1, 0, 1f)
         )
-
-        // CAMPO DE DIGITAÇÃO
 
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -338,6 +330,13 @@ class ChatActivity : Activity() {
     }
 
     private fun startConversation() {
+
+        // Inicia uma memória exclusiva para esta conversa.
+        ConversationEngine.startConversation(
+            character,
+            situation
+        )
+
         addMessage(
             ChatMessage(
                 text = character.openingMessage,
@@ -346,8 +345,6 @@ class ChatActivity : Activity() {
             )
         )
     }
-
-    // ENVIO DE MENSAGEM
 
     private fun sendMessage() {
 
@@ -379,8 +376,6 @@ class ChatActivity : Activity() {
         sendButton.isEnabled = false
         sendButton.alpha = 0.5f
 
-        // MOSTRA O INDICADOR DE DIGITAÇÃO
-
         showTypingIndicator()
 
         val response = ConversationEngine.generateResponse(
@@ -394,11 +389,7 @@ class ChatActivity : Activity() {
 
             if (isFinishing || isDestroyed) return@postDelayed
 
-            // REMOVE O INDICADOR
-
             removeTypingIndicator()
-
-            // MOSTRA A RESPOSTA
 
             addMessage(
                 ChatMessage(
@@ -415,8 +406,6 @@ class ChatActivity : Activity() {
 
         }, 700)
     }
-
-    // INDICADOR "DIGITANDO..."
 
     private fun showTypingIndicator() {
 
@@ -456,10 +445,7 @@ class ChatActivity : Activity() {
 
         wrapper.addView(
             bubble,
-            LinearLayout.LayoutParams(
-                dp(125),
-                -2
-            )
+            LinearLayout.LayoutParams(dp(125), -2)
         )
 
         val params = LinearLayout.LayoutParams(-1, -2).apply {
@@ -481,8 +467,6 @@ class ChatActivity : Activity() {
         typingRow = null
     }
 
-    // MENU DA CONVERSA
-
     private fun showChatMenu() {
 
         val options = arrayOf(
@@ -498,8 +482,6 @@ class ChatActivity : Activity() {
             }
             .show()
     }
-
-    // AVALIAÇÃO
 
     private fun finishConversation() {
 
@@ -553,8 +535,6 @@ class ChatActivity : Activity() {
 
         startActivity(evaluationIntent)
     }
-
-    // ADICIONAR MENSAGEM
 
     private fun addMessage(message: ChatMessage) {
 
