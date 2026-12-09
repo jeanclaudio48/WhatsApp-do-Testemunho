@@ -528,7 +528,8 @@ class MainActivity : Activity() {
         val options = arrayOf(
             "Nova conversa aleatória",
             "Pesquisar",
-            "Sobre o aplicativo"
+            "Sobre o aplicativo",
+            "Configurar IA local"
         )
 
         android.app.AlertDialog.Builder(this)
@@ -540,6 +541,7 @@ class MainActivity : Activity() {
                         searchInput.requestFocus()
                     }
                     2 -> showMessage("WhatsApp do Testemunho")
+                    3 -> startActivity(Intent(this, LocalAiSettingsActivity::class.java))
                 }
             }
             .show()
