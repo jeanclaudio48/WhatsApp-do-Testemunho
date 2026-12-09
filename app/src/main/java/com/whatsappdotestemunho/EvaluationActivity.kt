@@ -1,6 +1,7 @@
 package com.whatsappdotestemunho
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
@@ -10,7 +11,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.content.Intent
 
 class EvaluationActivity : Activity() {
 
@@ -20,16 +20,27 @@ class EvaluationActivity : Activity() {
     private val dark = Color.rgb(35, 45, 40)
     private val gray = Color.rgb(105, 115, 110)
 
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.statusBarColor = darkGreen
         window.navigationBarColor = backgroundColor
 
-        val messages = intent.getStringArrayListExtra(EXTRA_MESSAGES) ?: arrayListOf()
-        val senders = intent.getStringArrayListExtra(EXTRA_SENDERS) ?: arrayListOf()
-        val times = intent.getStringArrayListExtra(EXTRA_TIMES) ?: arrayListOf()
-        val situationId = intent.getStringExtra(EXTRA_SITUATION_ID)
+        val messages =
+            intent.getStringArrayListExtra(EXTRA_MESSAGES) ?: arrayListOf()
+
+        val senders =
+            intent.getStringArrayListExtra(EXTRA_SENDERS) ?: arrayListOf()
+
+        val times =
+            intent.getStringArrayListExtra(EXTRA_TIMES) ?: arrayListOf()
+
+        val situationId =
+            intent.getStringExtra(EXTRA_SITUATION_ID)
 
         val chatMessages = messages.mapIndexed { index, text ->
             ChatMessage(
@@ -59,6 +70,7 @@ class EvaluationActivity : Activity() {
         situation: Situation,
         evaluation: ConversationEvaluation
     ) {
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(backgroundColor)
@@ -68,7 +80,7 @@ class EvaluationActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(18, 18, 18, 18)
+            setPadding(dp(18), dp(15), dp(18), dp(15))
             setBackgroundColor(green)
         }
 
@@ -78,7 +90,7 @@ class EvaluationActivity : Activity() {
 
         titleArea.addView(TextView(this).apply {
             text = "Avaliação da conversa"
-            textSize = 21f
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         })
@@ -87,11 +99,13 @@ class EvaluationActivity : Activity() {
             text = "Veja seu desempenho e como melhorar"
             textSize = 13f
             setTextColor(Color.rgb(220, 240, 230))
+            setPadding(0, dp(3), 0, 0)
         })
 
         header.addView(titleArea)
         root.addView(header)
 
+        // Conteúdo com rolagem
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -99,38 +113,40 @@ class EvaluationActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 20)
+            setPadding(dp(14), dp(12), dp(14), dp(18))
         }
 
-        // Situação
+        // Situação praticada
         content.addView(sectionLabel("SITUAÇÃO PRATICADA"))
 
         content.addView(card().apply {
+
             addView(TextView(this@EvaluationActivity).apply {
                 text = situation.title
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(dark)
             })
+
             addView(TextView(this@EvaluationActivity).apply {
                 text = "${situation.category} • ${situation.difficulty}"
                 textSize = 13f
                 setTextColor(gray)
-                setPadding(0, 6, 0, 0)
+                setPadding(0, dp(5), 0, 0)
             })
         })
 
-        // Pontuação geral
+        // Resultado geral
         content.addView(sectionLabel("SEU RESULTADO"))
 
         val scoreCard = card().apply {
             gravity = Gravity.CENTER
-            setPadding(20, 24, 20, 24)
+            setPadding(dp(20), dp(20), dp(20), dp(20))
         }
 
         scoreCard.addView(TextView(this).apply {
             text = evaluation.total.toString()
-            textSize = 52f
+            textSize = 50f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(green)
             gravity = Gravity.CENTER
@@ -157,7 +173,7 @@ class EvaluationActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(dark)
             gravity = Gravity.CENTER
-            setPadding(0, 14, 0, 0)
+            setPadding(0, dp(12), 0, 0)
         })
 
         content.addView(scoreCard)
@@ -197,8 +213,11 @@ class EvaluationActivity : Activity() {
         content.addView(sectionLabel("PONTOS POSITIVOS"))
 
         content.addView(card().apply {
+
             if (evaluation.strengths.isEmpty()) {
-                addView(bodyText("Continue praticando para desenvolver seus pontos fortes."))
+                addView(bodyText(
+                    "Continue praticando para desenvolver seus pontos fortes."
+                ))
             } else {
                 evaluation.strengths.forEach {
                     addView(bulletText("✓", it, green))
@@ -210,11 +229,18 @@ class EvaluationActivity : Activity() {
         content.addView(sectionLabel("O QUE PODE MELHORAR"))
 
         content.addView(card().apply {
+
             if (evaluation.improvements.isEmpty()) {
-                addView(bodyText("Muito bem! Continue desenvolvendo suas habilidades."))
+                addView(bodyText(
+                    "Muito bem! Continue desenvolvendo suas habilidades."
+                ))
             } else {
                 evaluation.improvements.forEach {
-                    addView(bulletText("•", it, Color.rgb(190, 130, 35)))
+                    addView(bulletText(
+                        "•",
+                        it,
+                        Color.rgb(190, 130, 35)
+                    ))
                 }
             }
         })
@@ -223,8 +249,11 @@ class EvaluationActivity : Activity() {
         content.addView(sectionLabel("DICAS PARA A PRÓXIMA CONVERSA"))
 
         content.addView(card().apply {
+
             if (evaluation.suggestions.isEmpty()) {
-                addView(bodyText("Continue colocando em prática o que aprendeu."))
+                addView(bodyText(
+                    "Continue colocando em prática o que aprendeu."
+                ))
             } else {
                 evaluation.suggestions.forEach {
                     addView(bulletText("→", it, green))
@@ -237,23 +266,33 @@ class EvaluationActivity : Activity() {
             text = "Esta avaliação é automática e considera as palavras e a participação na conversa. Ela serve como orientação para seus treinamentos, não como uma avaliação definitiva."
             textSize = 12f
             setTextColor(gray)
-            setPadding(8, 16, 8, 18)
+            setPadding(dp(8), dp(14), dp(8), dp(16))
             gravity = Gravity.CENTER
         })
 
-        // Botão voltar
+        // Botão voltar ao início
         val homeButton = TextView(this).apply {
             text = "⌂   VOLTAR AO INÍCIO"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(20, 17, 20, 17)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
             background = roundedBackground(green, 30)
             isFocusable = true
             isClickable = true
+
             setOnClickListener {
-                finishAffinity()
+                val homeIntent = Intent(
+                    this@EvaluationActivity,
+                    MainActivity::class.java
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+
+                startActivity(homeIntent)
+                finish()
             }
         }
 
@@ -263,7 +302,11 @@ class EvaluationActivity : Activity() {
 
         root.addView(
             scroll,
-            LinearLayout.LayoutParams(-1, 0, 1f)
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
         )
 
         setContentView(root)
@@ -275,70 +318,75 @@ class EvaluationActivity : Activity() {
         score: Int,
         description: String
     ) {
-        parent.addView(card().apply {
 
-            val top = LinearLayout(this@EvaluationActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
+        val criterionCard = card()
 
-            top.addView(TextView(this@EvaluationActivity).apply {
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        top.addView(
+            TextView(this).apply {
                 text = title
                 textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(dark)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
 
-            top.addView(TextView(this@EvaluationActivity).apply {
-                text = "$score/25"
-                textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(green)
-            })
+        top.addView(TextView(this).apply {
+            text = "$score/25"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(green)
+        })
 
-            addView(top)
+        criterionCard.addView(top)
 
-            addView(TextView(this@EvaluationActivity).apply {
-                text = description
-                textSize = 13f
-                setTextColor(gray)
-                setPadding(0, 7, 0, 10)
-            })
+        criterionCard.addView(TextView(this).apply {
+            text = description
+            textSize = 13f
+            setTextColor(gray)
+            setPadding(0, dp(7), 0, dp(10))
+        })
 
-            val progressBackground = roundedBackground(
+        val progressContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = roundedBackground(
                 Color.rgb(230, 235, 232),
                 8
             )
+            clipToOutline = true
+        }
 
-            val progressFill = View(this@EvaluationActivity).apply {
-                background = roundedBackground(green, 8)
-            }
+        val progressFill = View(this).apply {
+            background = roundedBackground(green, 8)
+        }
 
-            val progressContainer = LinearLayout(this@EvaluationActivity).apply {
-                background = progressBackground
-                clipToOutline = true
-                addView(
-                    progressFill,
-                    LinearLayout.LayoutParams(
-                        0,
-                        8
-                    )
-                )
-            }
+        progressContainer.addView(
+            progressFill,
+            LinearLayout.LayoutParams(0, dp(8))
+        )
 
-            progressContainer.post {
-                val width = progressContainer.width
-                val fillWidth = (width * score.coerceIn(0, 25) / 25f).toInt()
-                val params = progressFill.layoutParams
-                params.width = fillWidth
-                progressFill.layoutParams = params
-            }
+        criterionCard.addView(
+            progressContainer,
+            LinearLayout.LayoutParams(-1, dp(8))
+        )
 
-            addView(
-                progressContainer,
-                LinearLayout.LayoutParams(-1, 8)
-            )
-        })
+        progressContainer.post {
+            val width = progressContainer.width
+            val fillWidth = (
+                width * score.coerceIn(0, 25) / 25f
+            ).toInt()
+
+            val params = progressFill.layoutParams
+            params.width = fillWidth
+            progressFill.layoutParams = params
+        }
+
+        parent.addView(criterionCard)
     }
 
     private fun sectionLabel(text: String): TextView {
@@ -347,18 +395,18 @@ class EvaluationActivity : Activity() {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(gray)
-            setPadding(4, 20, 4, 9)
+            setPadding(dp(4), dp(18), dp(4), dp(9))
         }
     }
 
     private fun card(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 16)
+            setPadding(dp(15), dp(15), dp(15), dp(15))
             background = roundedBackground(Color.WHITE, 16)
 
             val params = LinearLayout.LayoutParams(-1, -2)
-            params.bottomMargin = 10
+            params.bottomMargin = dp(10)
             layoutParams = params
         }
     }
@@ -380,7 +428,7 @@ class EvaluationActivity : Activity() {
             this.text = "$symbol  $text"
             textSize = 14f
             setTextColor(dark)
-            setPadding(0, 5, 0, 7)
+            setPadding(0, dp(5), 0, dp(7))
         }
     }
 
@@ -390,7 +438,7 @@ class EvaluationActivity : Activity() {
     ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius.toFloat()
+            cornerRadius = dp(radius).toFloat()
         }
     }
 
