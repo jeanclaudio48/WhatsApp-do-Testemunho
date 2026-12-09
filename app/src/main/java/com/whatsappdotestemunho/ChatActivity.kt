@@ -396,7 +396,7 @@ class ChatActivity : Activity() {
 
         val history = messages.takeLast(8).joinToString("\n") { message ->
             val speaker = if (message.sender == MessageSender.PLAYER) "Visitante" else character.name
-            "$" + "speaker: $" + "{message.text}"
+            "$speaker: ${message.text}"
         }
         val prompt = "Continue a conversa de forma natural.\nSituação: $" + "{situation.title}\nHistórico recente:\n$" + "{history}\nResponda somente como $" + "{character.name}, em português brasileiro."
 
