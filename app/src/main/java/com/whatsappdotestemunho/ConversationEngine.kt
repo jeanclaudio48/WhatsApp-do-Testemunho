@@ -149,7 +149,7 @@ object ConversationEngine {
         currentReactions[sessionKey(character, situation)] = reaction
     }
 
-    private val empathyRules = listOf(
+    private val empathyRules: List<ResponseRule> = listOf(
         ResponseRule(
             "empathy",
             listOf(
@@ -180,7 +180,7 @@ object ConversationEngine {
         )
     )
 
-    private val bibleRules = listOf(
+    private val bibleRules: List<ResponseRule> = listOf(
         ResponseRule(
             "bible",
             listOf(
@@ -198,7 +198,7 @@ object ConversationEngine {
         )
     )
 
-    private val hopeRules = listOf(
+    private val hopeRules: List<ResponseRule> = listOf(
         ResponseRule(
             "hope",
             listOf(
@@ -216,7 +216,7 @@ object ConversationEngine {
         )
     )
 
-    private val doubtRules = listOf(
+    private val doubtRules: List<ResponseRule> = listOf(
         ResponseRule(
             "doubt",
             listOf(
@@ -235,7 +235,7 @@ object ConversationEngine {
         )
     )
 
-    private val questionRules = listOf(
+    private val questionRules: List<ResponseRule> = listOf(
         ResponseRule(
             "question",
             listOf(
@@ -418,28 +418,23 @@ object ConversationEngine {
             )
         }
 
-        val allRules = (
-            empathyRules +
-            doubtRules +
-            bibleRules +
-            hopeRules +
-            questionRules
-        )
+        val allRules: List<ResponseRule> =
+            empathyRules + doubtRules + bibleRules + hopeRules + questionRules
 
-        val matchingRule = allRules
-            .map { rule ->
-                val score = rule.keywords.sumOf { keyword ->
+        val matchingRule: ResponseRule? = allRules
+            .map { rule: ResponseRule ->
+                val score: Int = rule.keywords.fold(0) { total: Int, keyword: String ->
                     val normalizedKeyword = normalize(keyword)
-                    if (message.contains(normalizedKeyword)) {
+                    total + if (message.contains(normalizedKeyword)) {
                         if (normalizedKeyword.contains(" ")) 3 else 2
                     } else {
                         0
                     }
                 }
-                rule to score
+                Pair(rule, score)
             }
-            .filter { it.second > 0 }
-            .maxByOrNull { it.second }
+            .filter { pair: Pair<ResponseRule, Int> -> pair.second > 0 }
+            .maxByOrNull { pair: Pair<ResponseRule, Int> -> pair.second }
             ?.first
 
         if (matchingRule != null) {
