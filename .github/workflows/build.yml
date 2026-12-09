@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - integrar-litert-lm-lfm25
 
 permissions:
   contents: read
@@ -13,25 +14,20 @@ jobs:
   build:
     name: Compilar aplicativo Android
     runs-on: ubuntu-latest
-
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
-
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-
+          gradle-version: '8.13'
       - name: Compilar APK
         run: gradle --no-daemon assembleDebug
-
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
