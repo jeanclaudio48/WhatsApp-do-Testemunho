@@ -18,13 +18,13 @@ class MainActivity : Activity() {
 
     private val green = Color.rgb(0, 128, 105)
     private val darkGreen = Color.rgb(0, 105, 88)
-    private val background = Color.WHITE
     private val dark = Color.rgb(35, 45, 40)
     private val secondary = Color.rgb(110, 120, 115)
     private val divider = Color.rgb(235, 238, 236)
 
     private lateinit var content: LinearLayout
     private lateinit var searchInput: EditText
+
     private var selectedTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,10 +40,10 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(Color.WHITE)
         }
 
-        // Cabeçalho no estilo WhatsApp
+        // Cabeçalho
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -74,23 +74,24 @@ class MainActivity : Activity() {
 
         header.addView(searchButton)
 
-        val menuButton = headerIcon("⋮") {
-            showMenu()
-        }
-
-        header.addView(menuButton)
+        header.addView(
+            headerIcon("⋮") {
+                showMenu()
+            }
+        )
 
         root.addView(header)
 
-        // Campo de pesquisa
+        // Pesquisa
         searchInput = EditText(this).apply {
             hint = "Pesquisar conversas"
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             setPadding(18, 8, 18, 8)
             setTextColor(dark)
-            background = rounded(Color.rgb(245, 247, 246), 28)
+            setBackground(rounded(Color.rgb(245, 247, 246), 28))
             visibility = View.GONE
+
             addTextChangedListener(SimpleTextWatcher {
                 renderContent()
             })
@@ -109,9 +110,11 @@ class MainActivity : Activity() {
         addTab(tabs, "CONVERSAS", 0)
         addTab(tabs, "SITUAÇÕES", 1)
 
+        updateTabs(tabs)
+
         root.addView(tabs)
 
-        // Área de conteúdo
+        // Conteúdo
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(Color.WHITE)
@@ -126,12 +129,14 @@ class MainActivity : Activity() {
 
         root.addView(
             scroll,
-            LinearLayout.LayoutParams(0, 0, 1f).apply {
-                width = LinearLayout.LayoutParams.MATCH_PARENT
-            }
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
         )
 
-        // Botão flutuante para situação aleatória
+        // Botão nova conversa
         val randomArea = LinearLayout(this).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(16, 10, 20, 16)
@@ -145,9 +150,10 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(22, 16, 22, 16)
-            background = rounded(green, 30)
+            setBackground(rounded(green, 30))
             isFocusable = true
             isClickable = true
+
             setOnClickListener {
                 startRandomConversation()
             }
@@ -176,19 +182,20 @@ class MainActivity : Activity() {
             setPadding(12, 17, 12, 15)
             isFocusable = true
             isClickable = true
+
             setOnClickListener {
                 selectedTab = index
                 updateTabs(parent)
                 renderContent()
             }
+
+            tag = index
         }
 
         parent.addView(
             tab,
             LinearLayout.LayoutParams(0, -2, 1f)
         )
-
-        tab.tag = index
     }
 
     private fun updateTabs(parent: LinearLayout) {
@@ -264,7 +271,19 @@ class MainActivity : Activity() {
 
         addSectionLabel("ESCOLHA UMA SITUAÇÃO")
 
-        SituationData.situations.forEach { situation ->
+        val query = searchInput.text.toString().trim()
+
+        val filtered = SituationData.situations.filter {
+            it.title.contains(query, ignoreCase = true) ||
+            it.category.contains(query, ignoreCase = true)
+        }
+
+        if (filtered.isEmpty()) {
+            addEmptyMessage("Nenhuma situação encontrada.")
+            return
+        }
+
+        filtered.forEach { situation ->
 
             val character = CharacterData.characters.firstOrNull {
                 it.id == situation.characterId
@@ -303,9 +322,7 @@ class MainActivity : Activity() {
             text = avatar
             textSize = 30f
             gravity = Gravity.CENTER
-            background = circleBackground(
-                Color.rgb(235, 242, 238)
-            )
+            setBackground(circleBackground(Color.rgb(235, 242, 238)))
         }
 
         row.addView(
